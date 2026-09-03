@@ -1,0 +1,10 @@
+docker exec kec-routine-postgres pg_dump -U kec_admin -d kec_routine> kec_routine_backup.sql
+docker exec kec-routine-postgres pg_dump -U kec_admin -d kec_routine -F c > kec_routine_backup.dump
+
+copying to the new container
+1.Copy the dump into the container
+	docker cp kec_routine_backup.dump kec-routine-postgres:/tmp/kec_routine_backup.dump
+2. then run bash command
+	docker exec -it kec-routine-postgres pg_restore -U kec_admin -d kec_routine--verbose /tmp/kec_routine_backup.dump
+3. verify the data
+	docker exec -it kec-routine-postgres psql -U kec_admin -d kec_routine -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public';"
