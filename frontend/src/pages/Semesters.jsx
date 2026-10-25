@@ -153,7 +153,7 @@ export default function Semesters() {
         await loadSemesters()
       } catch (error) {
         console.error('Error deleting semester:', error)
-        alert(error.response?.data?.detail || Failed to delete )
+        alert(error.response?.data?.detail || 'Failed to delete')
       }
     }
   }
