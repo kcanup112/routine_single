@@ -72,8 +72,8 @@ class Semester(Base):
     deleted_at = Column(DateTime, nullable=True)
     
     programme = relationship("Programme", back_populates="semesters")
-    classes = relationship("Class", back_populates="semester")
-    semester_subjects = relationship("SemesterSubject", back_populates="semester")
+    classes = relationship("Class", back_populates="semester", cascade="all, delete-orphan", passive_deletes=True)
+    semester_subjects = relationship("SemesterSubject", back_populates="semester", cascade="all, delete-orphan", passive_deletes=True)
 
 class Class(Base):
     __tablename__ = "classes"

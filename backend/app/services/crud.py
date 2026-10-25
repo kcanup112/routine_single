@@ -317,9 +317,26 @@ class SemesterService:
     @staticmethod
     def delete(db: Session, semester_id: int):
         db_semester = db.query(models.Semester).filter(models.Semester.id == semester_id).first()
-        if db_semester:
-            db.delete(db_semester)
-            db.commit()
+        if not db_semester:
+            return None
+        
+        # Expire session so ORM identity map does not attempt to nullify foreign keys on tracked instances
+        db.expunge_all()
+
+        class_ids = [c[0] for c in db.query(models.Class.id).filter(models.Class.semester_id == semester_id).all()]
+        if class_ids:
+            db.query(models.ClassRoutineEntry).filter(models.ClassRoutineEntry.class_id.in_(class_ids)).delete(synchronize_session=False)
+            db.query(models.ClassRoutine).filter(models.ClassRoutine.class_id.in_(class_ids)).delete(synchronize_session=False)
+            db.query(models.CalendarEvent).filter(models.CalendarEvent.class_id.in_(class_ids)).delete(synchronize_session=False)
+            db.query(models.Class).filter(models.Class.id.in_(class_ids)).delete(synchronize_session=False)
+
+        sem_sub_ids = [s[0] for s in db.query(models.SemesterSubject.id).filter(models.SemesterSubject.semester_id == semester_id).all()]
+        if sem_sub_ids:
+            db.query(models.ClassRoutine).filter(models.ClassRoutine.semester_subject_id.in_(sem_sub_ids)).delete(synchronize_session=False)
+            db.query(models.SemesterSubject).filter(models.SemesterSubject.id.in_(sem_sub_ids)).delete(synchronize_session=False)
+
+        db.query(models.Semester).filter(models.Semester.id == semester_id).delete(synchronize_session=False)
+        db.commit()
         return db_semester
 
 class ScheduleService:
