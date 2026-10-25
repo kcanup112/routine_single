@@ -1,0 +1,113 @@
+Important Technical Details
+File Format (psql vs pg_restore): Even though the file extension is .dump, inspecting the file header shows it is a plain-text SQL script (not a PostgreSQL custom-format binary archive). Therefore, it must be restored using psql, not pg_restore.
+Schema Conflicts: The dump uses standard CREATE TABLE statements without DROP TABLE IF EXISTS. Restoring into an existing schema causes relation already exists errors. Dropping and recreating the public schema before importing prevents conflicts.
+Step-by-Step Restoration Procedure
+Step 1: Temporarily pause the backend service
+Stop the backend so it doesn't hold locks or cache old connections:
+
+powershell
+docker compose stop backend
+Step 2: Copy the dump file into the PostgreSQL container
+powershell
+docker cp backup/kec_routine_backup.dump kec-routine-postgres:/tmp/kec_routine_backup.dump
+Step 3: Clean the existing public schema
+Reset the public schema inside the kec_routine database:
+
+powershell
+docker exec kec-routine-postgres psql -U kec_admin -d kec_routine -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO kec_admin; GRANT ALL ON SCHEMA public TO public;"
+Step 4: Execute the dump with psql
+powershell
+docker exec kec-routine-postgres psql -U kec_admin -d kec_routine -f /tmp/kec_routine_backup.dump
+Step 5: Start the backend service
+Restart the backend so the connection pool connects to the restored tables:
+
+powershell
+docker compose start backend
+Step 6: (Optional) Clean up temporary file
+Remove the copied file from inside the container:
+
+powershell
+docker exec kec-routine-postgres rm /tmp/kec_routine_backup.dump
+Verification
+The database currently holds the restored data:
+
+users: 25 records
+teachers: 65 records
+semesters: 11 records
+classes: 16 records
+class_routine_entries: 420 records
+2:17 PM
+tell me what if i have to seed new superadmin from outside 
+2:25 PM
+To seed or create a new superadmin/admin user from outside (via your terminal/host machine), here are the recommended ways:
+
+Option 1: Seed Any New Admin via Docker Python Command (Recommended)
+Since passwords in this system are hashed with bcrypt, running a quick one-liner through the backend container ensures full compatibility with the authentication service.
+
+Run this PowerShell command in c:\projects\routine_single:
+
+powershell
+docker exec kec-routine-backend python -c "
+from app.core.database import SessionLocal
+from app.models.models import User
+from app.auth.password import get_password_hash
+email = 'admin@example.com'
+password = 'YourPassword123'
+full_name = 'Super Administrator'
+role = 'admin'
+db = SessionLocal()
+user = db.query(User).filter(User.email == email).first()
+if user:
+    user.password_hash = get_password_hash(password)
+    user.role = role
+    user.is_active = True
+    print(f'✓ Updated existing user {email} to admin role with new password')
+else:
+    user = User(
+        email=email,
+        full_name=full_name,
+        password_hash=get_password_hash(password),
+        role=role,
+        is_active=True
+    )
+    db.add(user)
+    print(f'✓ Created new admin user: {email}')
+db.commit()
+db.close()
+"
+(Replace admin@example.com, YourPassword123, and Super Administrator with your desired credentials).
+
+Option 2: Using the Project's Built-in Script (
+
+check_superadmin.py
+)
+The project already has a dedicated script to verify/seed the default admin:
+
+You can inspect or change the defaults at the top of 
+
+check_superadmin.py
+:
+python
+TARGET_EMAIL = "anupkc@kec.edu.np"
+TARGET_PASSWORD = "kec123"
+TARGET_NAME = "Anup KC"
+TARGET_ROLE = "admin"
+Run it anytime from your terminal:
+powershell
+docker exec -it kec-routine-backend python check_superadmin.py
+Option 3: Promote an Existing Restored User via SQL
+If you already have a user in the restored database (e.g. from the 25 users restored) and want to promote them to admin or reset their password directly in PostgreSQL:
+
+Promote to admin:
+powershell
+docker exec -it kec-routine-postgres psql -U kec_admin -d kec_routine -c "UPDATE users SET role = 'admin', is_active = true WHERE email = 'user@kec.edu.np';"
+Set a new password using PostgreSQL's pgcrypto:
+powershell
+docker exec -it kec-routine-postgres psql -U kec_admin -d kec_routine -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; UPDATE users SET password_hash = crypt('NewPassword123', gen_salt('bf', 12)), role = 'admin', is_active = true WHERE email = 'user@kec.edu.np';"
+Verifying the Admin Account
+You can check all current admins anytime:
+
+powershell
+docker exec -it kec-routine-postgres psql -U kec_admin -d kec_routine -c "SELECT id, email, full_name, role, is_active FROM users WHERE role = 'admin';"
+2:25 PM
+
