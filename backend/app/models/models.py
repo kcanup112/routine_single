@@ -116,7 +116,7 @@ class Subject(Base):
     deleted_at = Column(DateTime, nullable=True)
     
     department = relationship("Department")
-    semester_subjects = relationship("SemesterSubject", back_populates="subject")
+    semester_subjects = relationship("SemesterSubject", back_populates="subject", cascade="all, delete-orphan", passive_deletes=True)
 
 class SemesterSubject(Base):
     __tablename__ = "semester_subjects"

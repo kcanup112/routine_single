@@ -130,6 +130,7 @@ export default function Subjects() {
         await loadSubjects()
       } catch (error) {
         console.error('Error deleting subject:', error)
+        alert(error.response?.data?.detail || 'Failed to delete subject')
       }
     }
   }

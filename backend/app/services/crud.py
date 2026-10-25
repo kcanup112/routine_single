@@ -190,9 +190,38 @@ class SubjectService:
     @staticmethod
     def delete(db: Session, subject_id: int):
         db_subject = db.query(models.Subject).filter(models.Subject.id == subject_id).first()
-        if db_subject:
-            db.delete(db_subject)
-            db.commit()
+        if not db_subject:
+            return None
+        
+        # Expire session so ORM identity map does not attempt to nullify foreign keys on tracked instances
+        db.expunge_all()
+
+        # 1. Delete class_routine_entries referencing this subject
+        db.query(models.ClassRoutineEntry).filter(
+            models.ClassRoutineEntry.subject_id == subject_id
+        ).delete(synchronize_session=False)
+
+        # 2. Find and delete semester_subjects referencing this subject
+        sem_sub_ids = [s[0] for s in db.query(models.SemesterSubject.id).filter(
+            models.SemesterSubject.subject_id == subject_id
+        ).all()]
+        if sem_sub_ids:
+            # Delete any class_routines referencing these semester_subjects
+            db.query(models.ClassRoutine).filter(
+                models.ClassRoutine.semester_subject_id.in_(sem_sub_ids)
+            ).delete(synchronize_session=False)
+            db.query(models.SemesterSubject).filter(
+                models.SemesterSubject.id.in_(sem_sub_ids)
+            ).delete(synchronize_session=False)
+
+        # 3. Delete teacher_subjects referencing this subject
+        db.query(models.TeacherSubject).filter(
+            models.TeacherSubject.subject_id == subject_id
+        ).delete(synchronize_session=False)
+
+        # 4. Delete the subject itself
+        db.query(models.Subject).filter(models.Subject.id == subject_id).delete(synchronize_session=False)
+        db.commit()
         return db_subject
 
 class ClassService:
