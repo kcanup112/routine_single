@@ -6,19 +6,30 @@ Workflow
 1. READ existing ClassRoutineEntry rows for target classes → treat as immutable.
 2. For each (class, subject, teacher) triple from the canvas, compute
    remaining_load = canvas_load − already-placed periods.  Skip if ≤ 0.
-3. Decompose remaining load into blocks (prefer consecutive-2).
-4. Build a CP-SAT model whose variables decide where each block lands.
+3. Decompose remaining load into priority-ordered block plans
+   (see "Block decomposition rules" below).
+4. Build a CP-SAT model whose variables decide which plan is used and
+   where each block lands.
 5. Solve, then INSERT only the new entries (no deletions).
 
+Block decomposition rules
+  even load (2, 4, 6, …)  → [2, 2, …]              ALWAYS pairs only
+  odd  load (5, 7, 9, …)  → [2, …, 2, 1] first      (e.g. 5 → 2+2+1)
+                            [3, 2, …, 2] fallback   (e.g. 5 → 3+2)
+  load 3                  → [2, 1] first, [3] fallback
+  load 1                  → [1]
+
 Hard constraints
-  H1  Each block placed exactly once.
+  H1  The chosen plan's blocks are each placed exactly once.
   H2  No two blocks share a (class, day, period) slot.
   H3  No two blocks share a (teacher, day, period) slot.
   H4  Immutable slots (existing entries) are pre-pruned from the domain.
+  H5  Same (class, subject, teacher) → at most one block per day.
 
 Soft objectives (maximise)
   S1  Consecutive-pair bonus – reward block_size=2 placements.
-  S2  Day-spread – penalise >1 block of the same subject on the same day.
+  S2  Day-spread – penalise >2 blocks of the same subject on the same day.
+  S3  Fallback-plan penalty – prefer the primary decomposition when possible.
 """
 
 from __future__ import annotations
@@ -44,24 +55,29 @@ WEIGHT_CLASS_BALANCE   = 4
 WEIGHT_TEACHER_BALANCE = 6
 WEIGHT_TIME_PREFERENCE = 1        # multiplied by period_number, so kept small
 WEIGHT_CONSEC_REWARD   = 4
+WEIGHT_UNPLACED        = 500      # strongly prefer placing every triple's full load
+WEIGHT_FALLBACK_PLAN   = 50       # prefer the primary block decomposition
 
 # ── helpers ─────────────────────────────────────────────────────────────
 
-def _plan_blocks(load: int) -> List[int]:
-    """load → [2, 2, …, 1?]  (maximise consecutive pairs)."""
-    blocks: list[int] = []
-    remaining = int(load)
-    while remaining >= 2:
-        blocks.append(2)
-        remaining -= 2
-    if remaining:
-        blocks.append(1)
-    return blocks
+def _plan_candidates(load: int, school: bool = False) -> List[List[int]]:
+    """Priority-ordered block decompositions for one teacher's load.
 
-
-def _plan_blocks_school(load: int) -> List[int]:
-    """School mode: load → [1, 1, …] (every period is a single-slot block)."""
-    return [1] * int(load)
+    school      → every period a single-slot block
+    even load   → [[2, 2, …]]                      (pairs only, strictly)
+    odd load    → [[2, …, 2, 1], [3, 2, …, 2]]     (2+2+1 first, 3+2 fallback)
+    """
+    n = int(load)
+    if n <= 0:
+        return []
+    if school:
+        return [[1] * n]
+    if n % 2 == 0:
+        return [[2] * (n // 2)]
+    plans = [[2] * (n // 2) + [1]]
+    if n >= 3:
+        plans.append([3] + [2] * ((n - 3) // 2))
+    return plans
 
 
 # ── main solver ─────────────────────────────────────────────────────────
@@ -76,7 +92,7 @@ class CPSATRoutineSolver:
         """
         # Determine block strategy based on institution type
         from app.services.crud import get_institution_type
-        _block_fn = _plan_blocks_school if get_institution_type(db) == "school" else _plan_blocks
+        school_mode = get_institution_type(db) == "school"
 
         # ── 1. load days & periods ──────────────────────────────────────
         days = (
@@ -148,8 +164,11 @@ class CPSATRoutineSolver:
                 ] += (entry.num_periods or 1)
 
         # ── 3. build blocks to place (remaining load only) ─────────────
-        #  block = {class_id, subject_id, teacher_id, size, idx}
+        #  block = {idx, class_id, subject_id, teacher_id, size}
+        #  triple = one (class, subject, teacher) load → priority plans,
+        #           each plan a list of block indices
         blocks: List[dict] = []
+        triples: List[dict] = []
         warnings = []
 
         # cache: class → shift periods info
@@ -252,16 +271,32 @@ class CPSATRoutineSolver:
                     if remaining == 0:
                         continue
 
-                    for bsize in _block_fn(remaining):
-                        blocks.append(
-                            {
-                                "idx": len(blocks),
-                                "class_id": cid,
-                                "subject_id": sid,
-                                "teacher_id": tid,
-                                "size": bsize,
-                            }
-                        )
+                    plan_block_ids: List[List[int]] = []
+                    for sizes in _plan_candidates(remaining, school=school_mode):
+                        ids: List[int] = []
+                        for bsize in sizes:
+                            bidx = len(blocks)
+                            blocks.append(
+                                {
+                                    "idx": bidx,
+                                    "class_id": cid,
+                                    "subject_id": sid,
+                                    "teacher_id": tid,
+                                    "size": bsize,
+                                }
+                            )
+                            ids.append(bidx)
+                        plan_block_ids.append(ids)
+
+                    triples.append(
+                        {
+                            "class_id": cid,
+                            "subject_id": sid,
+                            "teacher_id": tid,
+                            "remaining": remaining,
+                            "plans": plan_block_ids,
+                        }
+                    )
 
         if not blocks:
             return {
@@ -279,7 +314,7 @@ class CPSATRoutineSolver:
         x: Dict[Tuple[int, int, int], cp_model.IntVar] = {}
 
         # For each block, collect its valid start positions
-        block_vars: Dict[int, list] = defaultdict(list)  # block_idx → list of (var, day_id, pn)
+        block_vars: Dict[int, list] = defaultdict(list)  # block_idx → [(var, day_id, pn)]
 
         for b in blocks:
             cid = b["class_id"]
@@ -289,10 +324,16 @@ class CPSATRoutineSolver:
             cls_obj = class_objs[cid]
             pnums, pid_by_pnum, adj_pairs = _class_periods(cls_obj)
 
-            if bsize == 2:
-                starts = adj_pairs  # (pn1, pn2)
-            else:
+            if bsize == 1:
                 starts = [(pn,) for pn in pnums]
+            elif bsize == 2:
+                starts = adj_pairs  # (pn1, pn2)
+            else:  # size 3 → three consecutive period numbers
+                starts = [
+                    (pnums[i],)
+                    for i in range(len(pnums) - 2)
+                    if pnums[i + 1] == pnums[i] + 1 and pnums[i + 2] == pnums[i] + 2
+                ]
 
             for did in day_ids:
                 for start_tuple in starts:
@@ -315,25 +356,54 @@ class CPSATRoutineSolver:
                     x[key] = var
                     block_vars[bidx].append((var, did, pn_start))
 
-        # H1 – each block placed exactly once
-        unplaceable: list = []
-        placeable_block_indices: set = set()
-        for b in blocks:
-            bidx = b["idx"]
-            bvars = block_vars.get(bidx, [])
-            if not bvars:
-                unplaceable.append(
-                    {
-                        "class_id": b["class_id"],
-                        "subject_id": b["subject_id"],
-                        "teacher_id": b["teacher_id"],
-                        "block_size": b["size"],
-                        "reason": "No valid slot exists (timetable full or teacher unavailable)",
-                    }
-                )
+        # ── 4b. plan selectors (primary decomposition preferred) ───────
+        penalty_terms: list = []
+        triple_plans: Dict[int, List[dict]] = defaultdict(list)
+        unplaced: list = []
+
+        for t_idx, t in enumerate(triples):
+            feasible = [
+                p_idx
+                for p_idx, bidxs in enumerate(t["plans"])
+                if all(block_vars.get(bidx) for bidx in bidxs)
+            ]
+
+            if not feasible:
+                for bidx in t["plans"][0]:
+                    b = blocks[bidx]
+                    unplaced.append(
+                        {
+                            "class_id": b["class_id"],
+                            "subject_id": b["subject_id"],
+                            "teacher_id": b["teacher_id"],
+                            "block_size": b["size"],
+                            "reason": "No valid slot exists (timetable full or teacher unavailable)",
+                        }
+                    )
                 continue
-            model.add_exactly_one(v for v, _, _ in bvars)
-            placeable_block_indices.add(bidx)
+
+            sels = []
+            for p_idx in feasible:
+                sel = model.new_bool_var(f"sel_{t_idx}_{p_idx}")
+                sels.append(sel)
+                triple_plans[t_idx].append(
+                    {"p_idx": p_idx, "sel": sel, "blocks": t["plans"][p_idx]}
+                )
+
+            # at most one decomposition for this triple
+            model.add(sum(sels) <= 1)
+            # strong incentive to place the full load of this triple
+            penalty_terms.append(WEIGHT_UNPLACED * (1 - sum(sels)))
+            # prefer the primary decomposition over fallbacks
+            for p_idx, sel in zip(feasible, sels):
+                if p_idx > 0:
+                    penalty_terms.append(WEIGHT_FALLBACK_PLAN * sel)
+
+        # H1 – the chosen plan's blocks are each placed exactly once
+        for tp_list in triple_plans.values():
+            for tp in tp_list:
+                for bidx in tp["blocks"]:
+                    model.add(sum(v for v, _, _ in block_vars[bidx]) == tp["sel"])
 
         # helper to iterate blocks covering a specific (entity_id, day, period)
         # Pre-index: for each (class_id, day_id, pn) → list of BoolVars that cover it
@@ -341,10 +411,12 @@ class CPSATRoutineSolver:
         teacher_slot_vars: Dict[Tuple[int, int, int], list] = defaultdict(list)
         # for day-spread: (class_id, subject_id, day_id) → list of BoolVars
         subj_day_vars: Dict[Tuple[int, int, int], list] = defaultdict(list)
+        # H5: (class_id, subject_id, teacher_id, day_id) → list of BoolVars
+        subj_teacher_day_vars: Dict[Tuple[int, int, int, int], list] = defaultdict(list)
 
         for b in blocks:
             bidx = b["idx"]
-            if bidx not in placeable_block_indices:
+            if not block_vars.get(bidx):
                 continue
             cid = b["class_id"]
             tid = b["teacher_id"]
@@ -356,6 +428,7 @@ class CPSATRoutineSolver:
                     class_slot_vars[(cid, did, pn)].append(var)
                     teacher_slot_vars[(tid, did, pn)].append(var)
                 subj_day_vars[(cid, sid, did)].append(var)
+                subj_teacher_day_vars[(cid, sid, tid, did)].append(var)
 
         # H2 – no class overlap (at most 1 new block per class-slot)
         for key, var_list in class_slot_vars.items():
@@ -367,10 +440,14 @@ class CPSATRoutineSolver:
             if len(var_list) > 1:
                 model.add(sum(var_list) <= 1)
 
-        # ── soft objectives ─────────────────────────────────────────────
-        penalty_terms: list = []
+        # H5 – same teacher, same subject, same class → max one block per day
+        for key, var_list in subj_teacher_day_vars.items():
+            if len(var_list) > 1:
+                model.add(sum(var_list) <= 1)
 
-        # S1 – subject spread: penalise > SUBJECT_SPREAD_THRESHOLD blocks per class-subject-day
+        # ── soft objectives ─────────────────────────────────────────────
+
+        # S2 – subject spread: penalise > SUBJECT_SPREAD_THRESHOLD blocks per class-subject-day
         for (cid, sid, did), var_list in subj_day_vars.items():
             if len(var_list) <= SUBJECT_SPREAD_THRESHOLD:
                 continue
@@ -381,7 +458,7 @@ class CPSATRoutineSolver:
             model.add(excess >= total - SUBJECT_SPREAD_THRESHOLD)
             penalty_terms.append(WEIGHT_SUBJECT_SPREAD * excess)
 
-        # S2 – class daily balance: penalise > MAX_PERIODS_PER_CLASS_DAY
+        # S3 – class daily balance: penalise > MAX_PERIODS_PER_CLASS_DAY
         class_day: Dict[Tuple[int, int], list] = defaultdict(list)
         for (cid, did, _pn), var_list in class_slot_vars.items():
             class_day[(cid, did)].extend(var_list)
@@ -392,7 +469,7 @@ class CPSATRoutineSolver:
             model.add(excess >= total - MAX_PERIODS_PER_CLASS_DAY)
             penalty_terms.append(WEIGHT_CLASS_BALANCE * excess)
 
-        # S3 – teacher daily balance: penalise > MAX_PERIODS_PER_TEACHER_DAY
+        # S4 – teacher daily balance: penalise > MAX_PERIODS_PER_TEACHER_DAY
         teacher_day: Dict[Tuple[int, int], list] = defaultdict(list)
         for (tid, did, _pn), var_list in teacher_slot_vars.items():
             teacher_day[(tid, did)].extend(var_list)
@@ -403,13 +480,13 @@ class CPSATRoutineSolver:
             model.add(excess >= total - MAX_PERIODS_PER_TEACHER_DAY)
             penalty_terms.append(WEIGHT_TEACHER_BALANCE * excess)
 
-        # S4 – time preference: favour earlier periods
+        # S5 – time preference: favour earlier periods
         for (bidx, did, pn_start), var in x.items():
             penalty_terms.append(WEIGHT_TIME_PREFERENCE * pn_start * var)
 
-        # S5 – consecutive reward: encourage 2-period blocks
+        # S6 – consecutive reward: encourage 2-period blocks
         for b in blocks:
-            if b["size"] == 2 and b["idx"] in placeable_block_indices:
+            if b["size"] == 2:
                 for var, _, _ in block_vars[b["idx"]]:
                     penalty_terms.append(-WEIGHT_CONSEC_REWARD * var)
 
@@ -428,7 +505,7 @@ class CPSATRoutineSolver:
             # solver couldn't satisfy all hard constraints
             return {
                 "placed": 0,
-                "unplaced": unplaceable
+                "unplaced": unplaced
                 + [
                     {
                         "class_id": b["class_id"],
@@ -438,7 +515,7 @@ class CPSATRoutineSolver:
                         "reason": "Solver INFEASIBLE – too many constraints",
                     }
                     for b in blocks
-                    if b["idx"] in placeable_block_indices
+                    if block_vars.get(b["idx"])
                 ],
                 "class_results": [],
                 "solver_status": solver.status_name(status),
@@ -448,32 +525,48 @@ class CPSATRoutineSolver:
         new_entries: list = []
         placed_per_class: Dict[int, int] = defaultdict(int)
 
-        for b in blocks:
-            bidx = b["idx"]
-            if bidx not in placeable_block_indices:
-                continue
-            cid = b["class_id"]
-            sid = b["subject_id"]
-            tid = b["teacher_id"]
-            bsize = b["size"]
-            cls_obj = class_objs[cid]
-            _, pid_by_pnum, _ = _class_periods(cls_obj)
-
-            for var, did, pn_start in block_vars[bidx]:
-                if solver.value(var):
-                    new_entries.append(
-                        models.ClassRoutineEntry(
-                            class_id=cid,
-                            day_id=did,
-                            period_id=pid_by_pnum[pn_start],
-                            subject_id=sid,
-                            lead_teacher_id=tid,
-                            num_periods=bsize,
-                            is_lab=False,
-                        )
+        for t_idx, t in enumerate(triples):
+            chosen = None
+            for tp in triple_plans.get(t_idx, []):
+                if solver.value(tp["sel"]):
+                    chosen = tp
+                    break
+            if chosen is None:
+                # solver skipped this triple (no feasible placement)
+                for bidx in t["plans"][0]:
+                    b = blocks[bidx]
+                    unplaced.append(
+                        {
+                            "class_id": b["class_id"],
+                            "subject_id": b["subject_id"],
+                            "teacher_id": b["teacher_id"],
+                            "block_size": b["size"],
+                            "reason": "Could not be placed (no feasible slot)",
+                        }
                     )
-                    placed_per_class[cid] += bsize
-                    break  # exactly one var is true per block
+                continue
+
+            for bidx in chosen["blocks"]:
+                b = blocks[bidx]
+                cid = b["class_id"]
+                cls_obj = class_objs[cid]
+                _, pid_by_pnum, _ = _class_periods(cls_obj)
+
+                for var, did, pn_start in block_vars[bidx]:
+                    if solver.value(var):
+                        new_entries.append(
+                            models.ClassRoutineEntry(
+                                class_id=cid,
+                                day_id=did,
+                                period_id=pid_by_pnum[pn_start],
+                                subject_id=b["subject_id"],
+                                lead_teacher_id=b["teacher_id"],
+                                num_periods=b["size"],
+                                is_lab=False,
+                            )
+                        )
+                        placed_per_class[cid] += b["size"]
+                        break  # exactly one start per block
 
         # ── 7. bulk write ───────────────────────────────────────────────
         try:
@@ -485,7 +578,7 @@ class CPSATRoutineSolver:
             logger.error("Database integrity error during routine commit: %s", e)
             return {
                 "placed": 0,
-                "unplaced": unplaceable,
+                "unplaced": unplaced,
                 "class_results": [],
                 "solver_status": solver.status_name(status),
                 "error": "Database constraint violation (duplicate slot or missing foreign key). Changes rolled back.",
@@ -500,14 +593,14 @@ class CPSATRoutineSolver:
             p = placed_per_class.get(cid, 0)
             u = sum(
                 1
-                for item in unplaceable
+                for item in unplaced
                 if item.get("class_id") == cid
             )
             class_results.append({"class_id": cid, "placed": p, "unplaced": u})
 
         result: dict = {
             "placed": total_placed,
-            "unplaced": unplaceable,
+            "unplaced": unplaced,
             "class_results": class_results,
             "solver_status": solver.status_name(status),
         }

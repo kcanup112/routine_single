@@ -61,7 +61,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/(api|auth|departments|programmes|semesters|classes|teachers|subjects|schedules|rooms|days|shifts|periods|teacher-subjects|semester|class-routines|finance|notifications)\/.*/i,
+            urlPattern: /\/(api|auth|departments|programmes|semesters|classes|teachers|subjects|schedules|rooms|days|shifts|periods|teacher-subjects|semester|class-routines|class-subjects|finance|notifications)\/.*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',
@@ -72,7 +72,7 @@ export default defineConfig({
           },
         ],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/(api|auth|departments|programmes|semesters|classes|teachers|subjects|schedules|rooms|days|shifts|periods|notifications)\/.*/],
+        navigateFallbackDenylist: [/^\/(api|auth|departments|programmes|semesters|classes|teachers|subjects|schedules|rooms|days|shifts|periods|class-subjects|notifications)\/.*/],
       },
     }),
   ],
@@ -149,6 +149,14 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/class_routines': {
+        target: API_TARGET,
+        changeOrigin: true,
+      },
+      '/class-subjects': {
+        target: API_TARGET,
+        changeOrigin: true,
+      },
+      '/class_subjects': {
         target: API_TARGET,
         changeOrigin: true,
       },

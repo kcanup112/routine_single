@@ -18,7 +18,7 @@ export function AddSubjectDialog({ open, onClose, semester, existingSubjectIds, 
     setLoading(true)
     setError(null)
     setSelectedSubjectId('')
-    subjectService.getAll()
+    subjectService.getAll({ limit: 10000 })
       .then((res) => {
         const available = res.data.filter(
           (s) => s.is_active && !existingSubjectIds.includes(s.id)
@@ -99,7 +99,7 @@ export function AddTeacherDialog({ open, onClose, subject, existingTeacherIds, o
     setLoading(true)
     setError(null)
     setSelectedTeacherId('')
-    teacherService.getAll()
+    teacherService.getAll({ limit: 10000 })
       .then((res) => {
         const available = res.data.filter(
           (t) => t.is_active && !existingTeacherIds.includes(t.id)

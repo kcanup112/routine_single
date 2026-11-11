@@ -1,9 +1,10 @@
+import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography, Chip } from '@mui/material'
 import MenuBookIcon from '@mui/icons-material/MenuBook'
 import ScienceIcon from '@mui/icons-material/Science'
 
-export default function SubjectNode({ data }) {
+export default memo(function SubjectNode({ data }) {
   const isLab = data.subject?.is_lab
   return (
     <Box
@@ -44,4 +45,4 @@ export default function SubjectNode({ data }) {
       <Handle type="source" id="src-c" position={Position.Bottom} style={{ background: '#90caf9', left: '80%' }} />
     </Box>
   )
-}
+})

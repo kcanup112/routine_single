@@ -216,6 +216,25 @@ class ClassSubjectTeacher(ClassSubjectTeacherBase):
     class Config:
         from_attributes = True
 
+# ClassSubjectAssignment Schemas (class-level subject→teacher roster)
+class ClassSubjectAssignmentBase(BaseModel):
+    teacher_id: int
+    role: str = 'theory'  # 'theory' | 'lead' (lab) | 'assist' (lab)
+
+class ClassSubjectAssignmentCreate(ClassSubjectAssignmentBase):
+    pass
+
+class ClassSubjectAssignmentResponse(BaseModel):
+    id: int
+    class_id: int
+    subject_id: int
+    teacher_id: int
+    role: str
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 # Day Schemas
 class DayBase(BaseModel):
     name: str

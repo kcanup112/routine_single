@@ -12,7 +12,7 @@ export const departmentService = {
 }
 
 export const programmeService = {
-  getAll: () => api.get('/programmes/'),
+  getAll: (params) => api.get('/programmes/', { params }),
   getById: (id) => api.get(`/programmes/${id}/`),
   getByDepartment: (departmentId) => api.get(`/programmes/department/${departmentId}/`),
   create: (data) => api.post('/programmes/', data),
@@ -21,7 +21,7 @@ export const programmeService = {
 }
 
 export const semesterService = {
-  getAll: () => api.get('/semesters/'),
+  getAll: (params) => api.get('/semesters/', { params }),
   getById: (id) => api.get(`/semesters/${id}/`),
   getByProgramme: (programmeId) => api.get(`/semesters/programme/${programmeId}/`),
   getByDepartment: (departmentId) => api.get(`/semesters/?department_id=${departmentId}`),
@@ -31,7 +31,7 @@ export const semesterService = {
 }
 
 export const teacherService = {
-  getAll: () => api.get('/teachers/'),
+  getAll: (params) => api.get('/teachers/', { params }),
   getById: (id) => api.get(`/teachers/${id}/`),
   create: (data, accountRole) => api.post('/teachers/', data, { params: { account_role: accountRole || 'viewer' } }),
   update: (id, data) => api.put(`/teachers/${id}/`, data),
@@ -39,7 +39,7 @@ export const teacherService = {
 }
 
 export const subjectService = {
-  getAll: () => api.get('/subjects/'),
+  getAll: (params) => api.get('/subjects/', { params }),
   getById: (id) => api.get(`/subjects/${id}/`),
   create: (data) => api.post('/subjects/', data),
   update: (id, data) => api.put(`/subjects/${id}/`, data),
@@ -55,13 +55,14 @@ export const scheduleService = {
 }
 
 export const semesterSubjectService = {
+  getAll: () => api.get('/semester-subjects/all/'),
   getSemesterSubjects: (semesterId) => api.get(`/semester/${semesterId}/subjects/`),
   addSubject: (semesterId, subjectId) => api.post(`/semester/${semesterId}/subjects/${subjectId}/`),
   removeSubject: (semesterId, subjectId) => api.delete(`/semester/${semesterId}/subjects/${subjectId}/`),
 }
 
 export const classService = {
-  getAll: () => api.get('/classes/'),
+  getAll: (params) => api.get('/classes/', { params }),
   getById: (id) => api.get(`/classes/${id}/`),
   getBySemester: (semesterId) => api.get(`/classes/semester/${semesterId}/`),
   create: (data) => api.post('/classes/', data),
@@ -103,11 +104,18 @@ export const shiftService = {
 }
 
 export const teacherSubjectService = {
+  getAllMapping: () => api.get('/teacher-subjects/all-mapping/'),
   getTeacherSubjects: (teacherId) => api.get(`/teacher-subjects/${teacherId}/subjects/`),
   getAvailableSubjects: (teacherId) => api.get(`/teacher-subjects/${teacherId}/available-subjects/`),
   assignSubject: (teacherId, subjectId) => api.post(`/teacher-subjects/${teacherId}/subjects/${subjectId}/`),
   removeSubject: (teacherId, subjectId) => api.delete(`/teacher-subjects/${teacherId}/subjects/${subjectId}/`),
   getTeachersBySubject: (subjectId) => api.get(`/teacher-subjects/subject/${subjectId}/teachers/`),
+}
+
+export const classSubjectService = {
+  getClassSubjects: (classId) => api.get(`/class-subjects/${classId}/subjects/`),
+  assignTeacher: (classId, subjectId, data) => api.post(`/class-subjects/${classId}/subjects/${subjectId}/teachers/`, data),
+  unassignTeacher: (classId, subjectId, teacherId) => api.delete(`/class-subjects/${classId}/subjects/${subjectId}/teachers/${teacherId}`),
 }
 
 export const classRoutineService = {

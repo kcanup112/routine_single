@@ -1,8 +1,9 @@
+import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography } from '@mui/material'
 import SchoolIcon from '@mui/icons-material/School'
 
-export default function SemesterNode({ data }) {
+export default memo(function SemesterNode({ data }) {
   return (
     <Box
       sx={{
@@ -34,4 +35,4 @@ export default function SemesterNode({ data }) {
       <Handle type="source" position={Position.Bottom} style={{ background: '#60a5fa' }} />
     </Box>
   )
-}
+})
