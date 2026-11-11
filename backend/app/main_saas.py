@@ -5,11 +5,13 @@ Routine Scheduler for a single educational institution
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from app.core.database_saas import engine, Base
+from app.core.database_saas import engine, Base, SessionLocal
 from app.core.config_saas import settings
+import asyncio
 import os
 import logging
 import traceback
+from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +83,56 @@ app.include_router(calendar.router, prefix="/api/calendar", tags=["calendar"])
 app.include_router(finance.router, prefix="/finance", tags=["finance"])
 app.include_router(notifications.router, prefix="")
 app.include_router(email.router, prefix="")
+
+# ── Background maintenance: notification retention ─────────────────────────
+# In-app notifications are a global broadcast feed (no per-user read flag),
+# so retention is purely time-based: drop rows older than 30 days. Runs
+# once at startup, then daily. Keeps the polled table small and the
+# (count, max id) ETag query cheap.
+_NOTIFICATION_RETENTION_DAYS = 30
+_retention_task = None
+
+def _delete_stale_in_app_notifications() -> int:
+    """Delete in-app notifications older than the retention window.
+
+    Returns the number of rows deleted.
+    """
+    cutoff = datetime.utcnow() - timedelta(days=_NOTIFICATION_RETENTION_DAYS)
+    db = SessionLocal()
+    try:
+        deleted = (
+            db.query(models.InAppNotification)
+            .filter(models.InAppNotification.created_at < cutoff)
+            .delete(synchronize_session=False)
+        )
+        db.commit()
+        return deleted
+    finally:
+        db.close()
+
+async def _notification_retention_loop():
+    """Run notification retention once per day."""
+    while True:
+        try:
+            deleted = _delete_stale_in_app_notifications()
+            if deleted:
+                logger.info(
+                    f"Notification retention: deleted {deleted} in-app "
+                    f"notification(s) older than {_NOTIFICATION_RETENTION_DAYS} days"
+                )
+        except Exception as e:
+            logger.warning(f"Notification retention run failed: {e}")
+        await asyncio.sleep(86_400)
+
+@app.on_event("startup")
+async def start_notification_retention():
+    global _retention_task
+    _retention_task = asyncio.create_task(_notification_retention_loop())
+
+@app.on_event("shutdown")
+async def stop_notification_retention():
+    if _retention_task is not None:
+        _retention_task.cancel()
 
 @app.get("/")
 def root():
