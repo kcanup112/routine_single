@@ -25,6 +25,14 @@ Hard constraints
   H3  No two blocks share a (teacher, day, period) slot.
   H4  Immutable slots (existing entries) are pre-pruned from the domain.
   H5  Same (class, subject, teacher) → at most one block per day.
+  H6  Break rule: no class day may have 6 consecutive filled slots —
+      every window of 6 consecutive periods holds at most 5 filled
+      slots. Existing class-time entries count toward the window's
+      budget; BREAK markers (group='BREAK') occupy the slot for
+      placement but do not count as filled. Days whose existing
+      entries already saturate a window simply forbid new blocks from
+      touching it; if a day is too full the remaining load is
+      reported as unplaced, never violating the rule.
 
 Soft objectives (maximise)
   S1  Consecutive-pair bonus – reward block_size=2 placements.
@@ -47,6 +55,14 @@ from app.models import models
 logger = logging.getLogger(__name__)
 
 # ── objective weights & soft-limit constants ────────────────────────────
+BREAK_RULE_WINDOW          = 6   # hard: any run of this many consecutive slots
+BREAK_RULE_MAX_FILLED      = 5   # hard: …may hold at most this many filled (1 free = break)
+# Existing rows that count as a "filled" slot for the break rule.
+# BREAK markers (group='BREAK', subject_id NULL) are breaks, not class time —
+# they occupy the slot for placement purposes but do NOT count toward a run.
+# LC markers are ignored entirely for the rule (per user decision: "completely
+# ignore LC") — they also only occupy the slot for placement purposes.
+COUNT_LC_AS_FILLED         = False
 MAX_PERIODS_PER_CLASS_DAY   = 6   # soft limit: penalise > this per class per day
 MAX_PERIODS_PER_TEACHER_DAY = 5   # soft limit: penalise > this per teacher per day
 SUBJECT_SPREAD_THRESHOLD    = 2   # allow up to 2 blocks/subject/day before penalty
@@ -130,10 +146,22 @@ class CPSATRoutineSolver:
         # ── 2. read ALL existing entries → immutable busy maps ──────────
         all_existing: list = db.query(models.ClassRoutineEntry).all()
 
-        # class_busy[cid]    = set of (day_id, period_num)
+        # class_busy[cid]     = set of (day_id, period_num) — ALL existing
+        #                      entries (incl. BREAK/LC markers): new blocks
+        #                      may not be placed there.
+        # class_filled_busy[cid] = subset that counts as class time for the
+        #                      break rule (BREAK markers excluded).
         # teacher_busy[tid]  = set of (day_id, period_num)
         class_busy: Dict[int, Set[Tuple[int, int]]] = defaultdict(set)
+        class_filled_busy: Dict[int, Set[Tuple[int, int]]] = defaultdict(set)
         teacher_busy: Dict[int, Set[Tuple[int, int]]] = defaultdict(set)
+
+        def _counts_as_filled(entry) -> bool:
+            if entry.group == 'BREAK':
+                return False
+            if entry.group == 'LC':
+                return COUNT_LC_AS_FILLED
+            return True
 
         # existing_counts[(class_id, subject_id, teacher_id)] = # of periods
         existing_counts: Dict[Tuple[int, int, int], int] = defaultdict(int)
@@ -148,6 +176,8 @@ class CPSATRoutineSolver:
             for offset in range(span):
                 slot = (entry.day_id, pn + offset)
                 class_busy[entry.class_id].add(slot)
+                if _counts_as_filled(entry):
+                    class_filled_busy[entry.class_id].add(slot)
                 for tid in (
                     entry.lead_teacher_id,
                     entry.assist_teacher_1_id,
@@ -444,6 +474,42 @@ class CPSATRoutineSolver:
         for key, var_list in subj_teacher_day_vars.items():
             if len(var_list) > 1:
                 model.add(sum(var_list) <= 1)
+
+        # H6 – break rule: no class day may have 6 consecutive filled slots.
+        # Every window of 6 consecutive period numbers may hold at most
+        # BREAK_RULE_MAX_FILLED filled slots. Existing class-time entries
+        # count toward the window's budget (BREAK markers don't); new blocks
+        # may only use what is left. A window already saturated by existing
+        # entries therefore forbids any new block from touching it — the
+        # generator never "fixes" existing days, it just never makes a run
+        # worse.
+        for cls in class_objs.values():
+            cid = cls.id
+            pnums, _, _ = _class_periods(cls)
+            if not pnums:
+                continue
+            pnum_set = set(pnums)
+            pmin, pmax = min(pnums), max(pnums)
+            busy = class_filled_busy.get(cid, set())
+            for did in day_ids:
+                for p_start in range(pmin, pmax - BREAK_RULE_WINDOW + 2):
+                    window = range(p_start, p_start + BREAK_RULE_WINDOW)
+                    if any(pn not in pnum_set for pn in window):
+                        continue  # window must lie inside the day's grid
+                    immutable_w = sum(1 for pn in window if (did, pn) in busy)
+                    # vars covering each slot of the window; a block covering
+                    # k slots of the window appears k times, i.e. it counts
+                    # for the k slots it fills (H2 keeps ≤1 block per slot)
+                    wvars: list = []
+                    for pn in window:
+                        wvars.extend(class_slot_vars.get((cid, did, pn), []))
+                    if not wvars:
+                        continue
+                    budget = BREAK_RULE_MAX_FILLED - immutable_w
+                    if budget <= 0:
+                        model.add(sum(wvars) == 0)
+                    else:
+                        model.add(sum(wvars) <= budget)
 
         # ── soft objectives ─────────────────────────────────────────────
 
