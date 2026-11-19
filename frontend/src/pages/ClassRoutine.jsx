@@ -53,7 +53,7 @@ import {
   subjectService,
   teacherService,
   classRoutineService,
-  teacherSubjectService,
+  classSubjectService,
 } from '../services'
 import MultiSubjectLabDialog from '../components/MultiSubjectLabDialog'
 
@@ -134,7 +134,7 @@ export default function ClassRoutine() {
   const [repLoading, setRepLoading] = useState(false)
   const [repAllEntries, setRepAllEntries] = useState([])      // routine entries for ALL classes
   const [repAllPeriods, setRepAllPeriods] = useState([])      // ALL periods (all shifts)
-  const [repSubjectTeachers, setRepSubjectTeachers] = useState({}) // subject_id -> [teacher, ...]
+  const [repClassCohort, setRepClassCohort] = useState(new Set()) // teacher ids assigned to the selected class
   const [repHoverKey, setRepHoverKey] = useState(null)        // hovered cell key `${dayId}-${periodId}`
   
   const [formData, setFormData] = useState({
@@ -2904,19 +2904,25 @@ export default function ClassRoutine() {
   const loadReplacementData = async () => {
     setRepLoading(true)
     try {
-      const [entriesRes, periodsRes, mappingRes] = await Promise.all([
+      const hasClass = Boolean(formData.class_id)
+      const [entriesRes, periodsRes, rosterRes] = await Promise.allSettled([
         classRoutineService.getAll(),
         periodService.getAll(),
-        teacherSubjectService.getAllMapping(),
+        hasClass ? classSubjectService.getClassSubjects(formData.class_id) : Promise.resolve(null),
       ])
-      setRepAllEntries(entriesRes.data || [])
-      setRepAllPeriods(periodsRes.data || [])
-      const map = {}
-      for (const row of mappingRes.data || []) {
-        if (!row || !row.teacher) continue
-        ;(map[row.subject_id] = map[row.subject_id] || []).push(row.teacher)
+      if (entriesRes.status === 'rejected' || periodsRes.status === 'rejected') throw entriesRes.reason || periodsRes.reason
+      setRepAllEntries(entriesRes.value.data || [])
+      setRepAllPeriods(periodsRes.value.data || [])
+      // Class cohort = every teacher assigned to this class (any role/subject)
+      const cohort = new Set()
+      if (rosterRes.status === 'fulfilled' && rosterRes.value) {
+        for (const subj of rosterRes.value.data || []) {
+          for (const a of subj.assignments || []) {
+            if (a.teacher_id != null) cohort.add(a.teacher_id)
+          }
+        }
       }
-      setRepSubjectTeachers(map)
+      setRepClassCohort(cohort)
     } catch (err) {
       console.error('Failed to load replacement data', err)
       setSnackbar({ open: true, message: 'Failed to load replacement data', severity: 'error' })
@@ -2945,6 +2951,7 @@ export default function ClassRoutine() {
   }
 
   // Compute the recommendation for the hovered slot.
+  // Pool = teachers assigned to THIS class only (full-time, active), minus the slot's own teacher.
   // Returns null (nothing to show) or { type: 'info' | 'none-free' | 'ok', ... }
   const getReplacementFor = (dayId, periodId) => {
     const cellData = routineData[`${dayId}-${periodId}`]
@@ -2952,6 +2959,10 @@ export default function ClassRoutine() {
     const dayName = days.find(d => d.id === dayId)?.name
     const time = period ? `${(period.start_time || '').substring(0, 5)}–${(period.end_time || '').substring(0, 5)}` : ''
 
+    // No replacement suggestions for lab slots
+    if (cellData?.is_lab || (cellData?.lab_subjects && cellData.lab_subjects.length > 0)) {
+      return null
+    }
     if (!cellData || cellData.isContinuation) {
       return { type: 'info', text: cellData?.isContinuation
         ? `Continuation of “${cellData.subject_name || 'subject'}” — see its first period`
@@ -2961,17 +2972,9 @@ export default function ClassRoutine() {
       return { type: 'info', text: 'Break / library consultation — nothing to replace' }
     }
 
-    // Everyone assigned to this slot (lead + assistants; multi-subject labs included)
+    // Teachers assigned to this slot (excluded from suggestions)
     const assigned = new Set()
     const addT = (id) => { if (id != null) assigned.add(id) }
-    if (cellData.lab_subjects && cellData.lab_subjects.length > 0) {
-      for (const ls of cellData.lab_subjects) {
-        addT(ls.lead_teacher_id)
-        addT(ls.assist_teacher_1_id)
-        addT(ls.assist_teacher_2_id)
-        addT(ls.assist_teacher_3_id)
-      }
-    }
     addT(cellData.lead_teacher_id)
     addT(cellData.assist_teacher_1_id)
     addT(cellData.assist_teacher_2_id)
@@ -2979,26 +2982,30 @@ export default function ClassRoutine() {
       return { type: 'info', text: 'No teacher assigned to this slot — nothing to replace' }
     }
 
-    const candidates = teachers.filter(t => t.is_active !== false && !assigned.has(t.id))
-    const free = candidates.filter(t => isTeacherFreeAt(dayId, period, t.id))
-    if (free.length === 0) {
-      return { type: 'none-free', text: `No free teacher for ${dayName} ${time} — every other teacher has a class in this slot` }
+    // Class cohort only: assigned to this class, active, full-time, not the slot's own teacher
+    const cohort = teachers.filter(t =>
+      repClassCohort.has(t.id) &&
+      t.is_active !== false &&
+      (t.employment_type || 'full_time') !== 'part_time' &&
+      !assigned.has(t.id)
+    )
+    if (cohort.length === 0) {
+      return { type: 'none-free', text: 'No other full-time teacher assigned to this class can cover this slot' }
     }
 
-    // Rank: (1) teachers mapped to this subject, (2) anyone else free
-    const qualifiedIds = new Set((repSubjectTeachers[cellData.subject_id] || []).map(t => t.id))
-    const byName = (a, b) => a.name.localeCompare(b.name)
-    const tierSubject = free.filter(t => qualifiedIds.has(t.id)).sort(byName)
-    const tierOther = free.filter(t => !qualifiedIds.has(t.id)).sort(byName)
-    const pool = [...tierSubject, ...tierOther].map(t => ({
-      t,
-      tier: tierSubject.includes(t) ? 'subject' : 'other',
-    }))
+    const free = cohort.filter(t => isTeacherFreeAt(dayId, period, t.id))
+    if (free.length === 0) {
+      return { type: 'none-free', text: `No free teacher from this class for ${dayName} ${time} — they all have a class in this slot` }
+    }
+
+    const pool = free
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(t => ({ t, tier: 'cohort' }))
     return {
       type: 'ok',
       top: pool[0],
       alternates: pool.slice(1, 4),
-      subjectName: cellData.subject_name,
       dayName,
       time,
     }
@@ -3014,9 +3021,6 @@ export default function ClassRoutine() {
         </Typography>
       )
     }
-    const tierText = r.top.tier === 'subject'
-      ? <>Teaches <strong>{r.subjectName}</strong> · free in this slot</>
-      : 'Free in this slot · not mapped to this subject'
     return (
       <Box sx={{ maxWidth: 300, fontSize: '0.75rem', lineHeight: 1.45 }}>
         <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.62rem' }}>
@@ -3026,7 +3030,7 @@ export default function ClassRoutine() {
           {r.top.t.name}
         </Typography>
         <Typography variant="caption" sx={{ color: '#64748b' }}>
-          {tierText}
+          Assigned to this class · free in this slot
         </Typography>
         {r.alternates.length > 0 && (
           <Box sx={{ mt: 0.75, borderTop: '1px solid #e8edf2', pt: 0.5 }}>
@@ -3802,7 +3806,7 @@ export default function ClassRoutine() {
                 <Typography variant="body2" sx={{ color: '#795548', fontWeight: 600, fontSize: '0.78rem' }}>
                   {repLoading
                     ? 'Loading schedules of all classes…'
-                    : 'Replacement mode: hover over any slot to see who can cover it — the assigned teacher is excluded, and teachers who are free in that slot are preferred.'}
+                    : 'Replacement mode: hover over a theory slot to see who from this class can cover it — part-time teachers and lab slots are excluded.'}
                 </Typography>
               </Box>
             )}
@@ -3943,7 +3947,8 @@ export default function ClassRoutine() {
                             const availability = dropTargetAvailability[cellKey]
                             const isDuplicate = hasDuplicateAssignment(day.id, period.id)
                             const isBreakPeriod = period.type === 'break' || period.is_teaching_period === false
-                            
+                            const isLabCell = Boolean(cellData && (cellData.is_lab || (cellData.lab_subjects && cellData.lab_subjects.length > 0)))
+
                             return (
                               <TableCell
                                 key={cellKey}
@@ -3975,7 +3980,7 @@ export default function ClassRoutine() {
                                 onClick={() => !isBreakPeriod && isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
                               >
                                 <Box sx={{ fontSize: '0.85rem', textAlign: 'center' }}>
-                                  {replacementMode ? (
+                                  {replacementMode && !isLabCell ? (
                                     <Tooltip
                                       title={repHoverKey === cellKey ? renderReplacementTooltip(day.id, period.id) : ''}
                                       placement="top"
