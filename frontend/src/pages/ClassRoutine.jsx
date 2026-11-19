@@ -65,6 +65,17 @@ function TabPanel({ children, value, index }) {
   )
 }
 
+// .filter-field spec: 48px height, 8px radius, 14px font
+const filterFieldSx = {
+  '& .MuiOutlinedInput-root': {
+    height: 48,
+    borderRadius: 8,
+  },
+  '& .MuiInputBase-input': {
+    fontSize: 14,
+  },
+}
+
 export default function ClassRoutine() {
   const { isAdmin, isAuthenticated, isSchool } = useAuth()
   const canEdit = isAuthenticated && isAdmin()
@@ -3572,27 +3583,33 @@ export default function ClassRoutine() {
               </Box>
             )}
 
-            <Paper 
-              elevation={0}
-              sx={{ 
-                p: { xs: 2, sm: 3 }, 
-                mb: 3, 
-                bgcolor: '#f8fafc',
+            {/* Filter card (.filter-card theme: white card, 12px radius, 3-col grid, 12px gap) */}
+            <Box
+              sx={{
+                display: isMobile && !mobileFilterOpen ? 'none' : 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2, minmax(0, 1fr))',
+                  md: 'repeat(3, minmax(0, 1fr))',
+                },
+                gap: '12px',
+                p: '16px',
+                bgcolor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderTop: isMobile ? 'none' : '1px solid #E2E8F0',
                 borderRadius: isMobile ? '0 0 12px 12px' : '12px',
-                border: '1px solid #e8edf2',
-                borderTop: isMobile ? 'none' : '1px solid #e8edf2',
-                display: isMobile && !mobileFilterOpen ? 'none' : 'block',
+                mb: 3,
               }}
             >
-              <Grid container spacing={{ xs: 1.5, sm: 2 }} alignItems="center">
                 {/* Engineering mode: Programme selector | School mode: Department selector */}
                 {!school ? (
-                  <Grid item xs={12} sm={6} md={3}>
+                  <Box>
                     <TextField
                       select
                       fullWidth
                       size="small"
                       label="Programme"
+                      sx={filterFieldSx}
                       value={formData.programme_id}
                       onChange={(e) => setFormData({ 
                         ...formData, 
@@ -3609,14 +3626,15 @@ export default function ClassRoutine() {
                         </MenuItem>
                       ))}
                     </TextField>
-                  </Grid>
+                  </Box>
                 ) : (
-                  <Grid item xs={12} sm={6} md={3}>
+                  <Box>
                     <TextField
                       select
                       fullWidth
                       size="small"
                       label="Department"
+                      sx={filterFieldSx}
                       value={formData.department_id}
                       onChange={(e) => setFormData({ 
                         ...formData, 
@@ -3633,15 +3651,16 @@ export default function ClassRoutine() {
                         </MenuItem>
                       ))}
                     </TextField>
-                  </Grid>
+                  </Box>
                 )}
 
-                <Grid item xs={12} sm={6} md={2}>
+                <Box>
                   <TextField
                     select
                     fullWidth
                     size="small"
                     label={school ? 'Class' : 'Year/Part'}
+                    sx={filterFieldSx}
                     value={formData.semester_id}
                     onChange={(e) => setFormData({ 
                       ...formData, 
@@ -3658,14 +3677,15 @@ export default function ClassRoutine() {
                       </MenuItem>
                     ))}
                   </TextField>
-                </Grid>
+                </Box>
 
-                <Grid item xs={12} sm={6} md={2}>
+                <Box>
                   <TextField
                     select
                     fullWidth
                     size="small"
                     label={school ? 'Section' : 'Class'}
+                    sx={filterFieldSx}
                     value={formData.class_id}
                     onChange={async (e) => {
                       const selectedClass = classes.find(c => c.id === e.target.value)
@@ -3700,25 +3720,27 @@ export default function ClassRoutine() {
                       </MenuItem>
                     ))}
                   </TextField>
-                </Grid>
+                </Box>
 
-                <Grid item xs={12} sm={6} md={2}>
+                <Box>
                   <TextField
                     fullWidth
                     size="small"
                     label="Section"
+                    sx={filterFieldSx}
                     value={formData.section}
                     onChange={(e) => setFormData({ ...formData, section: e.target.value })}
                     required
                   />
-                </Grid>
+                </Box>
 
-                <Grid item xs={12} sm={6} md={3}>
+                <Box>
                   <TextField
                     select
                     fullWidth
                     size="small"
                     label="Room"
+                    sx={filterFieldSx}
                     value={formData.room_no}
                     onChange={(e) => setFormData({ ...formData, room_no: e.target.value })}
                   >
@@ -3744,10 +3766,10 @@ export default function ClassRoutine() {
                       ])
                     })()}
                   </TextField>
-                </Grid>
+                </Box>
 
-                <Grid item xs={12} sm={6} md={3}>
-                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
+                <Box>
+                  <Box sx={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <DatePicker
                         label="Effective Date"
@@ -3757,6 +3779,7 @@ export default function ClassRoutine() {
                           textField: {
                             fullWidth: true,
                             size: 'small',
+                            sx: filterFieldSx,
                           }
                         }}
                       />
@@ -3768,35 +3791,43 @@ export default function ClassRoutine() {
                       placement="top"
                     >
                       <Button
-                        size="small"
                         onClick={toggleReplacementMode}
                         disabled={repLoading}
                         variant={replacementMode ? 'contained' : 'outlined'}
                         startIcon={<SwapHorizIcon fontSize="small" />}
                         sx={{
-                          borderRadius: '8px',
+                          height: 48,
+                          borderRadius: 8,
+                          px: '20px',
+                          fontSize: 14,
+                          fontWeight: 500,
                           textTransform: 'none',
-                          fontWeight: 700,
-                          fontSize: '0.7rem',
-                          lineHeight: 1.2,
-                          whiteSpace: 'normal',
-                          px: 1.25,
-                          borderColor: '#2d6a6f',
-                          color: replacementMode ? '#ffffff' : '#2d6a6f',
-                          backgroundColor: replacementMode ? '#2d6a6f' : 'transparent',
-                          '&:hover': {
-                            backgroundColor: replacementMode ? '#235558' : '#e8f5f6',
-                            color: replacementMode ? '#ffffff' : '#2d6a6f',
-                          },
+                          whiteSpace: 'nowrap',
+                          ...(replacementMode
+                            ? {
+                                backgroundColor: '#6366F1',
+                                color: '#FFFFFF',
+                                border: 'none',
+                                '&:hover': { backgroundColor: '#4F46E5', color: '#FFFFFF' },
+                              }
+                            : {
+                                backgroundColor: 'transparent',
+                                color: '#6366F1',
+                                borderColor: '#6366F1',
+                                '&:hover': {
+                                  backgroundColor: 'rgba(99, 102, 241, 0.08)',
+                                  borderColor: '#6366F1',
+                                  color: '#6366F1',
+                                },
+                              }),
                         }}
                       >
                         {repLoading ? 'Loading…' : 'Find Replacement'}
                       </Button>
                     </Tooltip>
                   </Box>
-                </Grid>
-              </Grid>
-            </Paper>
+                </Box>
+              </Box>
 
             {/* Replacement-mode hint banner (.mode-banner theme) */}
             {replacementMode && (
