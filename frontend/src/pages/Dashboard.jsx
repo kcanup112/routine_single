@@ -94,6 +94,7 @@ function GlancePeriodCell({ cell, kind, teacherById, dayState, dayStart, dayEnd 
   const entry = cell?.cell?.entry
   const isCont = cell?.cell?.isContinuation
   const isBreak = entry?.group === 'BREAK' || entry?.group === 'LC'
+  const isLab = !isBreak && Boolean(entry && (entry.is_lab || entry.is_half_lab))
   const time = cell?.period ? `${(cell.period.start_time || '').substring(0, 5)}–${(cell.period.end_time || '').substring(0, 5)}` : ''
   const idleText = kind !== 'current'
     ? 'No more classes today'
@@ -124,9 +125,14 @@ function GlancePeriodCell({ cell, kind, teacherById, dayState, dayStart, dayEnd 
         </Typography>
       ) : entry && !isCont ? (
         <>
-          <Typography variant="body2" sx={{ fontWeight: 700, color: isBreak ? '#64748b' : '#1a2332', fontSize: '0.75rem', lineHeight: 1.2 }}>
-            {isBreak ? (entry.group === 'LC' ? 'Library Consultation' : 'Break') : (entry.subject?.name || '—')}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: isBreak ? '#64748b' : '#1a2332', fontSize: '0.75rem', lineHeight: 1.2 }}>
+              {isBreak ? (entry.group === 'LC' ? 'Library Consultation' : 'Break') : (entry.subject?.name || '—')}
+            </Typography>
+            {isLab && (
+              <Chip label="LAB" size="small" sx={{ height: 14, fontSize: '0.48rem', fontWeight: 800, backgroundColor: '#8b5cf620', color: '#7c3aed', '& .MuiChip-label': { px: 0.5 } }} />
+            )}
+          </Box>
           {entry.lead_teacher_id && !isBreak && (
             <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.6rem' }}>
               {teacherById[entry.lead_teacher_id]?.name}
