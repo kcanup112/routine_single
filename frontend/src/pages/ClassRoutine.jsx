@@ -3798,24 +3798,29 @@ export default function ClassRoutine() {
               </Grid>
             </Paper>
 
-            {/* Replacement-mode hint banner */}
+            {/* Replacement-mode hint banner (.mode-banner theme) */}
             {replacementMode && (
               <Box sx={{
-                mt: 2,
-                p: 1.25,
-                borderRadius: '10px',
-                bgcolor: '#fff8e1',
-                border: '1px solid #ffe082',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: 1,
-                flexWrap: 'wrap',
+                gap: '10px',
+                p: '10px 14px',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderLeft: '3px solid #4F46E5',
+                borderRadius: '8px',
+                mt: 2,
               }}>
-                <SwapHorizIcon sx={{ fontSize: 18, color: '#f57f17' }} />
-                <Typography variant="body2" sx={{ color: '#795548', fontWeight: 600, fontSize: '0.78rem' }}>
-                  {repLoading
-                    ? 'Loading schedules of all classes…'
-                    : 'Replacement mode: hover over a theory slot to see who from this class can cover it — part-time teachers and lab slots are excluded.'}
+                <SwapHorizIcon sx={{ fontSize: 18, color: '#4F46E5' }} />
+                <Typography sx={{ fontSize: '13px', lineHeight: 1.4, color: '#475569' }}>
+                  {repLoading ? (
+                    'Loading schedules of all classes…'
+                  ) : (
+                    <>
+                      <span style={{ color: '#0F172A', fontWeight: 600 }}>Replacement mode:</span>{' '}
+                      hover over a theory slot to see who from this class can cover it — part-time teachers and lab slots are excluded.
+                    </>
+                  )}
                 </Typography>
               </Box>
             )}
