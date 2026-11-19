@@ -30,7 +30,7 @@ import {
 } from '../services/notificationService'
 import api from '../services/api'
 
-const POLL_INTERVAL = 20_000 // 20 seconds
+const POLL_INTERVAL = 120_000 // 2 minutes (pairs with ETag/304 + hidden-tab pause)
 const LAST_READ_KEY = 'kec_notif_last_read'
 
 export default function NotificationBell() {
@@ -43,22 +43,27 @@ export default function NotificationBell() {
   const [newToast, setNewToast] = useState(null) // for showing a toast on new notification
   const lastReadRef = useRef(localStorage.getItem(LAST_READ_KEY) || new Date(0).toISOString())
   const prevCountRef = useRef(0)
+  const lastEtagRef = useRef(null)
   const open = Boolean(anchorEl)
 
-  // Fetch notifications
+  // Fetch notifications (ETag-aware: 304 => feed unchanged, keep current list)
   const loadNotifications = useCallback(async () => {
     try {
-      const data = await fetchInAppNotifications(null, 30)
-      setNotifications(data)
+      const { items, etag } = await fetchInAppNotifications(null, 30, lastEtagRef.current)
+      if (items === null) {
+        return // 304 Not Modified — nothing to update
+      }
+      lastEtagRef.current = etag
+      setNotifications(items)
 
       // Count unread
       const lastRead = lastReadRef.current
-      const unread = data.filter((n) => n.created_at > lastRead).length
+      const unread = items.filter((n) => n.created_at > lastRead).length
       setUnreadCount(unread)
 
       // Show toast if there are new notifications since last poll
-      if (unread > prevCountRef.current && prevCountRef.current >= 0 && data.length > 0) {
-        const newest = data[0]
+      if (unread > prevCountRef.current && prevCountRef.current >= 0 && items.length > 0) {
+        const newest = items[0]
         setNewToast({ title: newest.title, body: newest.body })
       }
       prevCountRef.current = unread
@@ -67,11 +72,34 @@ export default function NotificationBell() {
     }
   }, [])
 
-  // Poll for new notifications
+  // Poll for new notifications — pauses while the tab is hidden and
+  // refetches immediately when it becomes visible again
   useEffect(() => {
+    let intervalId = null
+    const start = () => {
+      if (intervalId === null) intervalId = setInterval(loadNotifications, POLL_INTERVAL)
+    }
+    const stop = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId)
+        intervalId = null
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop()
+      } else {
+        start()
+        loadNotifications() // immediate refresh on returning to the tab
+      }
+    }
     loadNotifications()
-    const interval = setInterval(loadNotifications, POLL_INTERVAL)
-    return () => clearInterval(interval)
+    if (!document.hidden) start()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [loadNotifications])
 
   // Check push subscription status on mount

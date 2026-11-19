@@ -1,8 +1,9 @@
+import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography } from '@mui/material'
 import ClassIcon from '@mui/icons-material/Class'
 
-export default function ClassNode({ data }) {
+export default memo(function ClassNode({ data }) {
   return (
     <Box
       sx={{
@@ -34,4 +35,4 @@ export default function ClassNode({ data }) {
       <Handle type="source" position={Position.Bottom} style={{ background: '#ce93d8' }} />
     </Box>
   )
-}
+})

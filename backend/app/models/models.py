@@ -1,7 +1,7 @@
 """
 Database models for single-tenant Routine Scheduler
 """
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, Time, Float, DateTime, Date, Text, Numeric, Index, JSON
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, Time, Float, DateTime, Date, Text, Numeric, Index, JSON, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -174,6 +174,28 @@ class TeacherSubject(Base):
     
     teacher = relationship("Teacher", back_populates="teacher_subjects")
     subject = relationship("Subject")
+
+class ClassSubjectAssignment(Base):
+    """Class-level subject→teacher roster (lead/assist).
+    A subject can have multiple leads and/or assists — no cap (labs can have 5+)."""
+    __tablename__ = "class_subject_assignments"
+    __table_args__ = (
+        Index('ix_csa_class_subject', 'class_id', 'subject_id'),
+        Index('ix_csa_teacher', 'teacher_id'),
+        UniqueConstraint('class_id', 'subject_id', 'teacher_id', name='uq_csa_class_subject_teacher'),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    class_id = Column(Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False)
+    subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False)
+    teacher_id = Column(Integer, ForeignKey("teachers.id", ondelete="CASCADE"), nullable=False)
+    role = Column(String(10), nullable=False, default='theory')  # 'theory' | 'lead' (lab) | 'assist' (lab)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    class_ = relationship("Class", foreign_keys=[class_id])
+    subject = relationship("Subject")
+    teacher = relationship("Teacher")
 
 class Day(Base):
     __tablename__ = "days"

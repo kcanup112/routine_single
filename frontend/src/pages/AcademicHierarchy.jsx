@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   ReactFlow,
+  ReactFlowProvider,
   Controls,
   MiniMap,
   Background,
   Panel,
   useNodesState,
   useEdgesState,
+  useReactFlow,
   addEdge,
   MarkerType,
 } from '@xyflow/react'
@@ -80,7 +82,7 @@ const miniMapNodeColor = (node) => {
 function parseNodeId(nodeId) {
   if (!nodeId) return {}
   const p = nodeId.split('-')
-    if (p[0] === 'sem')     return { type: 'semester', semesterId: parseInt(p[1]), label: school ? 'class' : 'semester' }
+    if (p[0] === 'sem')     return { type: 'semester', semesterId: parseInt(p[1]) }
   if (p[0] === 'cls')     return { type: 'class',    classId:    parseInt(p[1]) }
   if (p[0] === 'sub')     return { type: 'subject',  classId:    parseInt(p[1]), subjectId:  parseInt(p[2]) }
   if (p[0] === 'teacher') return { type: 'teacher',  classId:    parseInt(p[1]), subjectId:  parseInt(p[2]), teacherId:  parseInt(p[3]) }
@@ -104,10 +106,29 @@ function parseEdgeId(edgeId) {
 }
 
 export default function AcademicHierarchy() {
+  return (
+    <ReactFlowProvider>
+      <AcademicHierarchyCanvas />
+    </ReactFlowProvider>
+  )
+}
+
+function AcademicHierarchyCanvas() {
   const { isSchool } = useAuth()
   const school = isSchool()
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const { screenToFlowPosition } = useReactFlow()
+  const [nodes, setNodes, onRawNodesChange] = useNodesState([])
+  const [edges, setEdges, onRawEdgesChange] = useEdgesState([])
+
+  // Perf: the internal store already tracks per-frame drag positions, so only
+  // commit final positions (dragging=false) + structural changes to React state.
+  // This avoids a full re-render on every mouse move while dragging nodes.
+  const onNodesChange = useCallback((changes) => {
+    onRawNodesChange(changes.filter((c) => !(c.type === 'position' && c.dragging)))
+  }, [onRawNodesChange])
+  const onEdgesChange = useCallback((changes) => {
+    onRawEdgesChange(changes.filter((c) => !(c.type === 'position' && c.dragging)))
+  }, [onRawEdgesChange])
   const [programmes, setProgrammes] = useState([])
   const [selectedProgramme, setSelectedProgramme] = useState('')
   const [loading, setLoading] = useState(true)
@@ -132,12 +153,23 @@ export default function AcademicHierarchy() {
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const [dialogTarget, setDialogTarget] = useState(null)
 
+  // Edge removal confirmation (subject/teacher links are shared — global effect)
+  const [edgeRemoveOpen, setEdgeRemoveOpen] = useState(false)
+  const [pendingEdges, setPendingEdges] = useState([])
+  const edgeRemoveConfirmed = useRef(false)
+
   // Snackbar
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' })
   const toast = useCallback((message, severity = 'success') => setSnackbar({ open: true, message, severity }), [])
 
   // E-key held -> click edge to delete
   const eKeyHeld = useRef(false)
+
+  // Screen position of the last right-click — new nodes spawn at the cursor
+  const contextAnchor = useRef({ x: 0, y: 0 })
+
+  // Hide MiniMap while a node is dragged (it re-renders every node per frame)
+  const [draggingNode, setDraggingNode] = useState(false)
   useEffect(() => {
     const onDown = (ev) => { if (ev.key === 'e' || ev.key === 'E') eKeyHeld.current = true }
     const onUp   = (ev) => { if (ev.key === 'e' || ev.key === 'E') eKeyHeld.current = false }
@@ -190,16 +222,16 @@ export default function AcademicHierarchy() {
       const canvasIds = nodes.map((n) => n.id)
       let items = []
       if (type === 'semester') {
-        const res = await semesterService.getAll()
+        const res = await semesterService.getAll({ limit: 10000 })
         items = res.data.filter((s) => !canvasIds.includes(`sem-${s.id}`))
       } else if (type === 'class') {
-        const res = await classService.getAll()
+        const res = await classService.getAll({ limit: 10000 })
         items = res.data.filter((c) => c.is_active !== false && !canvasIds.includes(`cls-${c.id}`))
       } else if (type === 'subject') {
-        const res = await subjectService.getAll()
+        const res = await subjectService.getAll({ limit: 10000 })
         items = res.data.filter((s) => s.is_active !== false)
       } else if (type === 'teacher') {
-        const res = await teacherService.getAll()
+        const res = await teacherService.getAll({ limit: 10000 })
         items = res.data.filter((t) => t.is_active !== false)
       }
       setAvailableItems(items)
@@ -216,18 +248,34 @@ export default function AcademicHierarchy() {
 
   const handleAddNodeFromMenu = (item) => {
     closeAddNodeMenu()
+    // cursor is on the toolbar, not the canvas — spawn near the viewport centre
+    const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+    const jitter = () => Math.random() * 80 - 40
+    const spawnAt = () => ({ x: center.x + jitter(), y: center.y + jitter() })
     let newNode
     if (addNodeType === 'semester') {
-      newNode = { id: `sem-${item.id}`, type: 'semester', data: { label: item.name, semester: item }, position: { x: 100 + Math.random() * 200, y: 100 + Math.random() * 100 } }
+      newNode = { id: `sem-${item.id}`, type: 'semester', data: { label: item.name, semester: item }, position: spawnAt() }
     } else if (addNodeType === 'class') {
-      newNode = { id: `cls-${item.id}`, type: 'class', data: { label: item.name, section: item.section, classObj: item }, position: { x: 100 + Math.random() * 300, y: 200 + Math.random() * 100 } }
+      newNode = { id: `cls-${item.id}`, type: 'class', data: { label: item.name, section: item.section, classObj: item }, position: spawnAt() }
     } else if (addNodeType === 'subject') {
-      newNode = { id: `sub-0-${item.id}-${Date.now()}`, type: 'subject', data: { label: item.name, subject: item }, position: { x: 100 + Math.random() * 400, y: 300 + Math.random() * 100 } }
+      newNode = { id: `sub-0-${item.id}-${Date.now()}`, type: 'subject', data: { label: item.name, subject: item }, position: spawnAt() }
     } else if (addNodeType === 'teacher') {
-      newNode = { id: `teacher-0-0-${item.id}-${Date.now()}`, type: 'teacher', data: { label: item.name, teacher: item, load: '' }, position: { x: 100 + Math.random() * 400, y: 400 + Math.random() * 100 } }
+      newNode = { id: `teacher-0-0-${item.id}-${Date.now()}`, type: 'teacher', data: { label: item.name, teacher: item, load: '' }, position: spawnAt() }
     }
     if (newNode) setNodes((nds) => [...nds, newNode])
   }
+
+  // Resolve the semester a class node is currently wired to on the canvas,
+  // falling back to the class's own DB semester when no semester edge exists.
+  // (classObj data can go stale after a semester→class re-link)
+  const getCanvasSemesterId = useCallback((classNodeId) => {
+    const scEdge = edges.find(
+      (e) => e.target === classNodeId && parseEdgeId(e.id).type === 'semester-class'
+    )
+    if (scEdge) return parseEdgeId(scEdge.id).semesterId
+    const clsNode = nodes.find((n) => n.id === classNodeId)
+    return clsNode?.data?.classObj?.semester_id
+  }, [edges, nodes])
 
   // -- Connect: semester->class, class->subject, subject->teacher via drag --
   const onConnect = useCallback(async (connection) => {
@@ -236,14 +284,21 @@ export default function AcademicHierarchy() {
     if (src.type === 'semester' && tgt.type === 'class') {
       try {
         await classService.update(tgt.classId, { semester_id: src.semesterId })
+        // keep the class node data in sync so later links use the new semester
+        setNodes((nds) =>
+          nds.map((n) =>
+            n.id === connection.target
+              ? { ...n, data: { ...n.data, classObj: { ...n.data.classObj, semester_id: src.semesterId } } }
+              : n
+          )
+        )
         setEdges((eds) => addEdge({ ...connection, ...EDGE_DEFAULTS, id: `e-SC-${src.semesterId}-${tgt.classId}` }, eds))
         toast('Class linked to semester')
       } catch (e) { toast(e?.response?.data?.detail || 'Failed to link class', 'error') }
       return
     }
     if (src.type === 'class' && tgt.type === 'subject') {
-      const clsNode = nodes.find((n) => n.id === connection.source)
-      const semId = clsNode?.data?.classObj?.semester_id
+      const semId = getCanvasSemesterId(connection.source)
       try {
         if (semId) await semesterSubjectService.addSubject(semId, tgt.subjectId)
         setEdges((eds) => addEdge({ ...connection, ...EDGE_DEFAULTS, id: `e-CS-${src.classId}-${tgt.subjectId}` }, eds))
@@ -260,31 +315,63 @@ export default function AcademicHierarchy() {
       return
     }
     toast('Connect: Semester→Class, Class→Subject, or Subject→Teacher', 'info')
-  }, [nodes, setEdges, toast])
+  }, [setNodes, setEdges, toast, getCanvasSemesterId])
 
-  // -- Delete edge -> remove DB relationship ----------------------------
-  const onEdgesDelete = useCallback(async (deletedEdges) => {
-    for (const edge of deletedEdges) {
+  // -- Delete edge: shared assignments need confirmation ------------------
+  // Direct edge deletions (keyboard on selected edge, or E+click) open a
+  // confirm dialog, because subject/teacher links affect every class.
+  // Edges cascaded from a node deletion are skipped here (their endpoint
+  // node is still selected) — onNodesDelete handles those DB cleanups.
+  const requestEdgeRemoval = useCallback((edgeList) => {
+    if (!edgeList.length) return
+    edgeRemoveConfirmed.current = false
+    setPendingEdges(edgeList)
+    setEdgeRemoveOpen(true)
+  }, [])
+
+  const onEdgesDelete = useCallback((deletedEdges) => {
+    if (!deletedEdges?.length) return
+    const selectedNodeIds = new Set(nodes.filter((n) => n.selected).map((n) => n.id))
+    const direct = deletedEdges.filter((e) => {
+      const t = parseEdgeId(e.id).type
+      if (t !== 'class-subject' && t !== 'subject-teacher') return false
+      return !selectedNodeIds.has(e.source) && !selectedNodeIds.has(e.target)
+    })
+    requestEdgeRemoval(direct)
+  }, [nodes, requestEdgeRemoval])
+
+  const confirmEdgeRemove = async () => {
+    edgeRemoveConfirmed.current = true
+    for (const edge of pendingEdges) {
       const ep = parseEdgeId(edge.id)
       try {
         if (ep.type === 'class-subject') {
-          const clsNode = nodes.find((n) => n.id === `cls-${ep.classId}`)
-          const semesterId = clsNode?.data?.classObj?.semester_id
-          if (semesterId) { await semesterSubjectService.removeSubject(semesterId, ep.subjectId); toast('Subject removed from class') }
+          const semesterId = getCanvasSemesterId(`cls-${ep.classId}`)
+          if (semesterId) await semesterSubjectService.removeSubject(semesterId, ep.subjectId)
         } else if (ep.type === 'subject-teacher') {
           await teacherSubjectService.removeSubject(ep.teacherId, ep.subjectId)
-          toast('Teacher removed from subject')
         }
-      } catch (e) { toast(e?.response?.data?.detail || 'Failed to remove connection', 'error') }
+      } catch (e) {
+        toast(e?.response?.data?.detail || 'Failed to remove connection', 'error')
+      }
     }
-  }, [nodes, toast])
+    toast('Connection removed')
+  }
+
+  const cancelEdgeRemove = () => {
+    if (edgeRemoveConfirmed.current) return
+    // edges are already out of canvas state — put them back
+    setEdges((eds) => [...eds, ...pendingEdges])
+  }
 
   // -- E + click edge -> delete it -------------------------------------
   const onEdgeClick = useCallback((_event, edge) => {
     if (!eKeyHeld.current) return
-    onEdgesDelete([edge])
     setEdges((eds) => eds.filter((e) => e.id !== edge.id))
-  }, [onEdgesDelete, setEdges])
+    // explicit E+click is always a direct edge deletion
+    const t = parseEdgeId(edge.id).type
+    if (t === 'class-subject' || t === 'subject-teacher') requestEdgeRemoval([edge])
+  }, [requestEdgeRemoval, setEdges])
 
   // -- Delete node -> remove all its DB relationships -------------------
   const onNodesDelete = useCallback(async (deletedNodes) => {
@@ -294,8 +381,7 @@ export default function AcademicHierarchy() {
         const ep = parseEdgeId(edge.id)
         try {
           if (ep.type === 'class-subject') {
-            const clsNode = nodes.find((n) => n.id === `cls-${ep.classId}`)
-            const semesterId = clsNode?.data?.classObj?.semester_id
+            const semesterId = getCanvasSemesterId(`cls-${ep.classId}`)
             if (semesterId) await semesterSubjectService.removeSubject(semesterId, ep.subjectId)
           } else if (ep.type === 'subject-teacher') {
             await teacherSubjectService.removeSubject(ep.teacherId, ep.subjectId)
@@ -304,11 +390,12 @@ export default function AcademicHierarchy() {
       }
       toast(`${node.data.label} removed`)
     }
-  }, [edges, nodes, toast])
+  }, [edges, getCanvasSemesterId, toast])
 
   // -- Right-click context menu ------------------------------------------
   const onNodeContextMenu = useCallback((event, node) => {
     event.preventDefault()
+    contextAnchor.current = { x: event.clientX, y: event.clientY }
     setContextMenu({ top: event.clientY, left: event.clientX })
     setContextNode(node)
   }, [])
@@ -342,11 +429,13 @@ export default function AcademicHierarchy() {
     await semesterSubjectService.addSubject(semesterId, subject.id)
     const classId = dialogTarget?.classId
     const newNodeId = `sub-${classId}-${subject.id}`
+    // spawn at the cursor position where the class was right-clicked
+    const at = screenToFlowPosition(contextAnchor.current)
     const newNode = {
       id: newNodeId,
       type: 'subject',
       data: { label: subject.name, subject },
-      position: { x: 300 + Math.random() * 150, y: 300 + Math.random() * 150 },
+      position: { x: at.x + 24, y: at.y + 24 },
     }
     const newEdge = { ...EDGE_DEFAULTS, id: `e-CS-${classId}-${subject.id}`, source: `cls-${classId}`, target: newNodeId }
     setNodes((nds) => [...nds, newNode])
@@ -360,11 +449,13 @@ export default function AcademicHierarchy() {
     await teacherSubjectService.assignSubject(teacher.id, subjectId)
     const classId = dialogTarget?.classId
     const newNodeId = `teacher-${classId}-${subjectId}-${teacher.id}`
+    // spawn at the cursor position where the subject was right-clicked
+    const at = screenToFlowPosition(contextAnchor.current)
     const newNode = {
       id: newNodeId,
       type: 'teacher',
       data: { label: teacher.name, teacher, load: '' },
-      position: { x: 400 + Math.random() * 150, y: 450 + Math.random() * 150 },
+      position: { x: at.x + 24, y: at.y + 24 },
     }
     const newEdge = { ...EDGE_DEFAULTS, id: `e-ST-${classId}-${subjectId}-${teacher.id}`, source: `sub-${classId}-${subjectId}`, target: newNodeId }
     setNodes((nds) => [...nds, newNode])
@@ -444,8 +535,7 @@ export default function AcademicHierarchy() {
       const ep = parseEdgeId(edge.id)
       try {
         if (ep.type === 'class-subject') {
-          const clsNode = nodes.find((n) => n.id === `cls-${ep.classId}`)
-          const semesterId = clsNode?.data?.classObj?.semester_id
+          const semesterId = getCanvasSemesterId(`cls-${ep.classId}`)
           if (semesterId) await semesterSubjectService.removeSubject(semesterId, ep.subjectId)
         } else if (ep.type === 'subject-teacher') {
           await teacherSubjectService.removeSubject(ep.teacherId, ep.subjectId)
@@ -511,7 +601,10 @@ export default function AcademicHierarchy() {
             onEdgesDelete={onEdgesDelete}
             onNodesDelete={onNodesDelete}
             onNodeContextMenu={onNodeContextMenu}
+            onNodeDrag={() => setDraggingNode(true)}
+            onNodeDragStop={() => setDraggingNode(false)}
             nodeTypes={nodeTypes}
+            onlyRenderVisibleElements
             deleteKeyCode={['Backspace', 'Delete']}
             selectionOnDrag
             panOnDrag={[1, 2]}
@@ -521,7 +614,7 @@ export default function AcademicHierarchy() {
             maxZoom={2}
           >
             <Controls style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} />
-            <MiniMap nodeColor={miniMapNodeColor} nodeStrokeWidth={2} style={{ borderRadius: 8 }} pannable zoomable />
+            {!draggingNode && <MiniMap nodeColor={miniMapNodeColor} nodeStrokeWidth={2} style={{ borderRadius: 8 }} pannable zoomable />}
             <Background variant="dots" gap={16} size={1} color="#e2e8f0" />
 
             {/* Add Node Toolbar - icon-only, expands on hover */}
@@ -670,6 +763,21 @@ export default function AcademicHierarchy() {
         title="Remove & Delete Connections"
         message={`Remove "${dialogTarget?.label}" from canvas and delete all its database relationships?`}
         onConfirm={handleRemoveConfirm}
+      />
+
+      {/* Confirm Edge Removal Dialog (shared assignments have global effect) */}
+      <ConfirmRemoveDialog
+        open={edgeRemoveOpen}
+        onClose={cancelEdgeRemove}
+        title="Remove connection?"
+        message={
+          pendingEdges.length > 1
+            ? `${pendingEdges.length} connections will be removed. Subject/teacher assignments are shared — this affects every class that uses them.`
+            : parseEdgeId(pendingEdges[0]?.id)?.type === 'class-subject'
+              ? 'Subjects are shared per semester — removing this connection removes the subject from ALL classes in that semester.'
+              : 'Teacher assignments are global — removing this connection removes the teacher from this subject for ALL classes.'
+        }
+        onConfirm={confirmEdgeRemove}
       />
 
       {/* Snackbar */}

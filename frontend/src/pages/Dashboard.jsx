@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Typography, Grid, Box, IconButton, Chip, Tooltip, Avatar } from '@mui/material'
+import { Typography, Box, IconButton, Chip, Tooltip, Avatar, Button, Select, MenuItem } from '@mui/material'
 import {
-  Person as TeacherIcon,
   ChevronLeft,
   ChevronRight,
-  Schedule as ScheduleIcon,
+  Close,
   EventNote as EventNoteIcon,
-  TableChart as RoutineIcon,
   CalendarMonth as CalendarIcon,
-  AccountTree as ProgrammeIcon,
-  Layers as SemesterIcon,
+  School,
+  Person as PersonIcon,
+  MenuBook,
+  TableChart,
 } from '@mui/icons-material'
-import { calendarService } from '../services'
+import { calendarService, classService, dayService, periodService, teacherService, subjectService, classRoutineService, departmentService } from '../services'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns'
 import { adToBS, formatBSDate, englishToNepaliNumber } from '../utils/nepaliCalendar'
 import { useAuth } from '../contexts/AuthContext'
@@ -32,6 +32,171 @@ const eventTypeOptions = [
   { value: 'exhibition', label: 'Exhibition', color: '#a855f7' },
 ]
 
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+const toMinutes = (t) => {
+  if (!t) return null
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+// For one class: find the period slot containing `nowMinutes` (current) and the
+// next upcoming slot that actually has a class (next). Handles multi-period spans.
+function getCurrentNext(entries, classPeriods, periodById, nowMinutes) {
+  const map = {}
+  for (const e of entries) {
+    const p = periodById[e.period_id]
+    if (!p) continue
+    const span = e.num_periods || 1
+    for (let i = 0; i < span; i++) {
+      const target = classPeriods.find(op => op.period_number === p.period_number + i)
+      if (target && !map[target.id]) map[target.id] = { entry: e, isContinuation: i > 0 }
+    }
+  }
+  let current = null
+  for (const p of classPeriods) {
+    const s = toMinutes(p.start_time)
+    const en = toMinutes(p.end_time)
+    if (s !== null && en !== null && nowMinutes >= s && nowMinutes < en) {
+      current = { period: p, cell: map[p.id] }
+      break
+    }
+  }
+  let next = null
+  for (const p of classPeriods) {
+    const s = toMinutes(p.start_time)
+    if (s !== null && s > nowMinutes && map[p.id]?.entry) {
+      next = { period: p, cell: map[p.id] }
+      break
+    }
+  }
+  // Day bounds — used to show "Starts at …" / "Day ended at …" outside class hours
+  let dayStart = null
+  let dayEnd = null
+  for (const p of classPeriods) {
+    const s = toMinutes(p.start_time)
+    const en = toMinutes(p.end_time)
+    if (s !== null && (dayStart === null || s < dayStart)) dayStart = s
+    if (en !== null && (dayEnd === null || en > dayEnd)) dayEnd = en
+  }
+  let dayState = 'during'
+  if (dayStart !== null && nowMinutes < dayStart) dayState = 'before'
+  else if (dayEnd !== null && nowMinutes >= dayEnd) dayState = 'after'
+  return { current, next, dayState, dayStart, dayEnd }
+}
+
+const fmtMin = (m) => {
+  if (m === null || m === undefined) return ''
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+function GlancePeriodCell({ cell, kind, teacherById, dayState, dayStart, dayEnd }) {
+  const entry = cell?.cell?.entry
+  const isCont = cell?.cell?.isContinuation
+  const isBreak = entry?.group === 'BREAK' || entry?.group === 'LC'
+  const isLab = !isBreak && Boolean(entry && (entry.is_lab || entry.is_half_lab))
+  const time = cell?.period ? `${(cell.period.start_time || '').substring(0, 5)}–${(cell.period.end_time || '').substring(0, 5)}` : ''
+  const idleText = kind !== 'current'
+    ? 'No more classes today'
+    : dayState === 'before'
+      ? `Starts at ${fmtMin(dayStart)}`
+      : dayState === 'after'
+        ? `Day ended at ${fmtMin(dayEnd)}`
+        : 'No class in progress'
+
+  return (
+    <Box sx={{
+      p: 1.25,
+      borderRadius: '12px',
+      border: kind === 'current' && cell ? '1px solid #2d6a6f66' : '1px solid #e8edf2',
+      backgroundColor: kind === 'current' && cell ? '#f0fafa' : '#ffffff',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 0.25,
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      {kind === 'current' && cell && (
+        <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#2d6a6f' }} />
+      )}
+      {!cell ? (
+        <Typography variant="caption" sx={{ color: '#b0bec5', fontSize: '0.65rem' }}>
+          {idleText}
+        </Typography>
+      ) : entry && !isCont ? (
+        <>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: isBreak ? '#64748b' : '#1a2332', fontSize: '0.75rem', lineHeight: 1.2 }}>
+              {isBreak ? (entry.group === 'LC' ? 'Library Consultation' : 'Break') : (entry.subject?.name || '—')}
+            </Typography>
+            {isLab && (
+              <Chip label="LAB" size="small" sx={{ height: 14, fontSize: '0.48rem', fontWeight: 800, backgroundColor: '#8b5cf620', color: '#7c3aed', '& .MuiChip-label': { px: 0.5 } }} />
+            )}
+          </Box>
+          {entry.lead_teacher_id && !isBreak && (
+            <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.6rem' }}>
+              {teacherById[entry.lead_teacher_id]?.name}
+            </Typography>
+          )}
+          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>
+            {time}
+          </Typography>
+        </>
+      ) : isCont ? (
+        <>
+          <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.65rem', fontStyle: 'italic' }}>
+            cont. {entry.subject?.name}
+          </Typography>
+          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
+        </>
+      ) : (
+        <>
+          <Typography variant="caption" sx={{ color: '#b0bec5', fontSize: '0.65rem' }}>Free period</Typography>
+          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
+        </>
+      )}
+    </Box>
+  )
+}
+
+function useCountUp(target, duration = 900) {
+  const [val, setVal] = useState(0)
+  useEffect(() => {
+    if (!target) { setVal(0); return undefined }
+    let raf
+    let start
+    const step = (ts) => {
+      if (!start) start = ts
+      const t = Math.min((ts - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setVal(Math.round(eased * target))
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, duration])
+  return val
+}
+
+function StatCard({ icon, label, value, color }) {
+  const display = useCountUp(value)
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, p: 1.5, borderRadius: '12px', background: '#ffffff', border: '1px solid #e8edf2' }}>
+      <Box sx={{ width: 34, height: 34, borderRadius: '10px', background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        {icon}
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="h6" sx={{ fontWeight: 800, color: '#1a2332', fontSize: '1.15rem', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+          {display}
+        </Typography>
+        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.62rem', fontWeight: 600 }}>
+          {label}
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
+
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -39,10 +204,97 @@ export default function Dashboard() {
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [events, setEvents] = useState([])
   const [selectedDate, setSelectedDate] = useState(new Date())
+  const [rightPanelOpen, setRightPanelOpen] = useState(() => {
+    try { return localStorage.getItem('dash_calendar_panel') !== '0' } catch { return true }
+  })
+
+  useEffect(() => {
+    try { localStorage.setItem('dash_calendar_panel', rightPanelOpen ? '1' : '0') } catch { /* ignore */ }
+  }, [rightPanelOpen])
 
   useEffect(() => {
     fetchCalendarEvents()
   }, [currentMonth])
+
+  // ── Today at a Glance (live class timeline) ───────────────────────────────
+  const [glanceClasses, setGlanceClasses] = useState([])
+  const [glanceDays, setGlanceDays] = useState([])
+  const [glancePeriods, setGlancePeriods] = useState([])
+  const [glanceTeachers, setGlanceTeachers] = useState([])
+  const [glanceDepartments, setGlanceDepartments] = useState([])
+  const [allEntries, setAllEntries] = useState([])
+  const [deptFilter, setDeptFilter] = useState(null)
+  const [glanceError, setGlanceError] = useState(false)
+  const [now, setNow] = useState(new Date())
+  const [stats, setStats] = useState({ classes: 0, teachers: 0, subjects: 0, routines: 0 })
+
+  useEffect(() => {
+    let cancelled = false
+    const ok = (r) => (r && r.status === 'fulfilled' ? (r.value.data || []) : [])
+    const load = async () => {
+      const [cRes, dRes, pRes, tRes, sRes, rRes, depRes] = await Promise.allSettled([
+        classService.getAll(),
+        dayService.getAll(),
+        periodService.getAll(),
+        teacherService.getAll(),
+        subjectService.getAll(),
+        classRoutineService.getAll(),
+        departmentService.getAll(),
+      ])
+      if (cancelled) return
+      if (cRes.status === 'rejected') console.error('Failed to load dashboard classes', cRes.reason)
+      setGlanceError(cRes.status === 'rejected')
+      const classes = ok(cRes)
+      setGlanceClasses(classes)
+      setGlanceDays(ok(dRes))
+      setGlancePeriods(ok(pRes))
+      setGlanceTeachers(ok(tRes))
+      setGlanceDepartments(ok(depRes))
+      setAllEntries(ok(rRes))
+      setStats({
+        classes: classes.filter(c => c.is_active !== false).length,
+        teachers: ok(tRes).filter(t => t.is_active !== false).length,
+        subjects: ok(sRes).filter(s => s.is_active !== false).length,
+        routines: new Set(ok(rRes).map(e => e.class_id)).size,
+      })
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  // Live tick — keeps the clock and NOW/UP NEXT states fresh
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15000)
+    return () => clearInterval(t)
+  }, [])
+
+  const periodById = useMemo(() => Object.fromEntries(glancePeriods.map(p => [p.id, p])), [glancePeriods])
+  const teacherById = useMemo(() => Object.fromEntries(glanceTeachers.map(t => [t.id, t])), [glanceTeachers])
+  const departmentById = useMemo(() => Object.fromEntries(glanceDepartments.map(d => [d.id, d])), [glanceDepartments])
+  const classPeriodMap = useMemo(() => {
+    const m = {}
+    for (const c of glanceClasses) {
+      m[c.id] = glancePeriods
+        .filter(p => !c.shift_id || p.shift_id === c.shift_id)
+        .sort((a, b) => a.period_number - b.period_number)
+    }
+    return m
+  }, [glanceClasses, glancePeriods])
+  const todayName = WEEKDAY_NAMES[now.getDay()]
+  const todayDay = glanceDays.find(d => d.name.toLowerCase() === todayName.toLowerCase())
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+
+  // One row per class (filtered by department): current + upcoming period cells
+  const classRows = useMemo(() => {
+    const list = glanceClasses
+      .filter(c => !deptFilter || c.department_id === deptFilter)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(c => {
+        const entries = todayDay ? allEntries.filter(e => e.class_id === c.id && e.day_id === todayDay.id) : []
+        return { cls: c, ...getCurrentNext(entries, classPeriodMap[c.id] || [], periodById, nowMinutes) }
+      })
+    return list
+  }, [glanceClasses, deptFilter, allEntries, todayDay, classPeriodMap, periodById, nowMinutes])
 
   const parseLocalDate = (dateStr) => {
     if (!dateStr) return null
@@ -218,16 +470,6 @@ export default function Dashboard() {
   const selectedEvents = getSelectedDateEvents()
   const upcomingEvents = getUpcomingEvents()
 
-  // ─── Quick-action cards ───────────────────────────────────────────────────
-  const quickLinks = [
-    { label: 'Class Routine', icon: <RoutineIcon sx={{ fontSize: 22, color: '#6366f1' }} />, color: '#6366f1', path: '/dashboard/class-routine' },
-    { label: 'Teacher Routine', icon: <TeacherIcon sx={{ fontSize: 22, color: '#ec4899' }} />, color: '#ec4899', path: '/dashboard/teacher-routine' },
-    { label: 'Schedules', icon: <ScheduleIcon sx={{ fontSize: 22, color: '#f59e0b' }} />, color: '#f59e0b', path: '/dashboard/schedules' },
-    { label: 'Academic Calendar', icon: <CalendarIcon sx={{ fontSize: 22, color: '#10b981' }} />, color: '#10b981', path: '/dashboard/calendar' },
-    { label: 'Programmes', icon: <ProgrammeIcon sx={{ fontSize: 22, color: '#06b6d4' }} />, color: '#06b6d4', path: '/dashboard/programmes' },
-    { label: 'Semesters', icon: <SemesterIcon sx={{ fontSize: 22, color: '#8b5cf6' }} />, color: '#8b5cf6', path: '/dashboard/semesters' },
-  ]
-
   return (
     <Box sx={{ display: 'flex', gap: 0, minHeight: 'calc(100vh - 64px)', backgroundColor: '#f4f7fb', m: -3 }}>
 
@@ -253,16 +495,40 @@ export default function Dashboard() {
               </Typography>
             </Box>
           </Box>
-          {user && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
-                {user.full_name || user.username}
-              </Typography>
-              <Avatar sx={{ width: 34, height: 34, bgcolor: '#2d6a6f', fontSize: '0.85rem' }}>
-                {(user.full_name || user.username || 'U')[0].toUpperCase()}
-              </Avatar>
-            </Box>
-          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title={rightPanelOpen ? 'Hide calendar panel' : 'Show calendar panel'} placement="bottom">
+              <Button
+                size="small"
+                onClick={() => setRightPanelOpen(o => !o)}
+                startIcon={rightPanelOpen ? <ChevronRight fontSize="small" /> : <ChevronLeft fontSize="small" />}
+                sx={{
+                  height: 34,
+                  px: 1.5,
+                  gap: 0.75,
+                  borderRadius: '10px',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  fontSize: '0.72rem',
+                  color: rightPanelOpen ? '#ffffff' : '#2d6a6f',
+                  backgroundColor: rightPanelOpen ? '#2d6a6f' : 'transparent',
+                  border: `1px solid ${rightPanelOpen ? '#2d6a6f' : '#2d6a6f80'}`,
+                  '&:hover': { backgroundColor: rightPanelOpen ? '#235558' : '#e8f5f6', color: rightPanelOpen ? '#ffffff' : '#2d6a6f', borderColor: '#2d6a6f' },
+                }}
+              >
+                Calendar
+              </Button>
+            </Tooltip>
+            {user && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
+                  {user.full_name || user.username}
+                </Typography>
+                <Avatar sx={{ width: 34, height: 34, bgcolor: '#2d6a6f', fontSize: '0.85rem' }}>
+                  {(user.full_name || user.username || 'U')[0].toUpperCase()}
+                </Avatar>
+              </Box>
+            )}
+          </Box>
         </Box>
 
         {/* ── Main title ── */}
@@ -275,76 +541,99 @@ export default function Dashboard() {
           </Typography>
         </Box>
 
-        {/* ── KEC Banner ── */}
-        <Box
-          sx={{
-            borderRadius: '16px',
-            background: 'linear-gradient(135deg, #1a3a4a 0%, #2d6a6f 60%, #3a8a7a 100%)',
-            p: { xs: 2.5, md: 3 },
-            mb: 3,
-            position: 'relative',
-            overflow: 'hidden',
-            minHeight: 120,
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <Box sx={{ position: 'absolute', right: -20, top: -20, width: 180, height: 180, borderRadius: '50%', background: 'rgba(255,255,255,0.06)' }} />
-          <Box sx={{ position: 'absolute', right: 60, bottom: -40, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.04)' }} />
-          <Box sx={{ zIndex: 1 }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#ffffff', mb: 0.5 }}>
-              Kantipur Engineering College 🎓
+        {/* ── Today at a Glance (all classes: Now / Up Next) ── */}
+        <Box sx={{ mb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1a2332' }}>
+              Today at a Glance
             </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)', fontWeight: 400 }}>
-              Building Future Engineers Since 1998 · Lalitpur, Nepal
-            </Typography>
-            {todayBS && (
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.55)', mt: 0.5, display: 'block' }}>
-                आज: {formatBSDate(new Date(), 'long')}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Typography variant="caption" sx={{ color: '#2d6a6f', fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '0.75rem' }}>
+                {format(now, 'HH:mm')}
               </Typography>
-            )}
+              <Select
+                size="small"
+                value={deptFilter ?? ''}
+                onChange={(e) => setDeptFilter(e.target.value === '' ? null : Number(e.target.value))}
+                disabled={glanceDepartments.length === 0}
+                sx={{ minWidth: 180, '& .MuiSelect-select': { fontSize: '0.78rem', py: 0.4 } }}
+              >
+                <MenuItem value="" sx={{ fontSize: '0.78rem' }}>
+                  All Departments
+                </MenuItem>
+                {glanceDepartments.map(d => (
+                  <MenuItem key={d.id} value={d.id} sx={{ fontSize: '0.78rem' }}>
+                    {d.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Box>
           </Box>
+
+          {glanceClasses.length === 0 ? (
+            <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
+              <Typography variant="caption" sx={{ color: '#b0bec5' }}>
+                {glanceError ? 'Failed to load schedule — please check your connection' : 'Loading today’s schedule…'}
+              </Typography>
+            </Box>
+          ) : !todayDay ? (
+            <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
+              <Typography variant="caption" sx={{ color: '#b0bec5' }}>
+                No working day scheduled for {todayName} — enjoy the day off 🎉
+              </Typography>
+            </Box>
+          ) : (
+            <Box>
+              {/* Column headers */}
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1.1fr) 1fr 1fr', gap: 1, mb: 0.75, px: 0.25 }}>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#8896a4', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem' }}>
+                  Class
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10b981' }} />
+                  Now
+                </Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem' }}>
+                  Up Next
+                </Typography>
+              </Box>
+
+              {classRows.map(({ cls, current, next, dayState, dayStart, dayEnd }) => (
+                <Box key={cls.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1.1fr) 1fr 1fr', gap: 1, mb: 0.75 }}>
+                  <Box sx={{ p: 1.25, borderRadius: '12px', border: '1px solid #e8edf2', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', gap: 0.25, justifyContent: 'center' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#1a2332', fontSize: '0.78rem', lineHeight: 1.2 }}>
+                      {cls.name}{cls.section ? ` · ${cls.section}` : ''}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.6rem' }}>
+                      {cls.department_id ? (departmentById[cls.department_id]?.name || '—') : 'No department'}
+                    </Typography>
+                  </Box>
+                  <GlancePeriodCell cell={current} kind="current" teacherById={teacherById} dayState={dayState} dayStart={dayStart} dayEnd={dayEnd} />
+                  <GlancePeriodCell cell={next} kind="next" teacherById={teacherById} dayState={dayState} dayStart={dayStart} dayEnd={dayEnd} />
+                </Box>
+              ))}
+
+              {classRows.length === 0 && (
+                <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
+                  <Typography variant="caption" sx={{ color: '#b0bec5' }}>No classes in this department</Typography>
+                </Box>
+              )}
+            </Box>
+          )}
         </Box>
 
-        {/* ── Quick Links ── */}
-        <Box sx={{ mb: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1a2332' }}>
-              Quick Navigation
-            </Typography>
-          </Box>
-          <Grid container spacing={2}>
-            {quickLinks.map((link, i) => (
-              <Grid item xs={6} sm={4} key={i}>
-                <Box
-                  onClick={() => navigate(link.path)}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    p: 2,
-                    borderRadius: '12px',
-                    background: '#ffffff',
-                    border: '1px solid #e8edf2',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': { borderColor: `${link.color}60`, boxShadow: `0 4px 16px -4px ${link.color}25`, transform: 'translateY(-2px)' },
-                  }}
-                >
-                  <Box sx={{ width: 38, height: 38, borderRadius: '10px', background: `${link.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {link.icon}
-                  </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#374151', fontSize: '0.8rem', lineHeight: 1.3 }}>
-                    {link.label}
-                  </Typography>
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
+        {/* ── Live stats ── */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 3 }}>
+          <StatCard icon={<School sx={{ fontSize: 18, color: '#6366f1' }} />} label="Classes" value={stats.classes} color="#6366f1" />
+          <StatCard icon={<PersonIcon sx={{ fontSize: 18, color: '#ec4899' }} />} label="Teachers" value={stats.teachers} color="#ec4899" />
+          <StatCard icon={<MenuBook sx={{ fontSize: 18, color: '#f59e0b' }} />} label="Subjects" value={stats.subjects} color="#f59e0b" />
+          <StatCard icon={<TableChart sx={{ fontSize: 18, color: '#10b981' }} />} label="Routines" value={stats.routines} color="#10b981" />
         </Box>
+
       </Box>
 
-      {/* ════════════════ RIGHT PANEL – Calendar ════════════════ */}
+      {/* ════════════════ RIGHT PANEL – Calendar (on/off toggle) ════════════════ */}
+      {rightPanelOpen && (
       <Box
         sx={{
           width: { xs: '100%', md: 340, lg: 380 },
@@ -375,6 +664,11 @@ export default function Dashboard() {
               <IconButton size="small" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} sx={{ width: 30, height: 30, color: '#64748b', '&:hover': { backgroundColor: '#f0f4f8' } }}>
                 <ChevronRight fontSize="small" />
               </IconButton>
+              <Tooltip title="Hide calendar panel" placement="bottom">
+                <IconButton size="small" onClick={() => setRightPanelOpen(false)} sx={{ width: 30, height: 30, color: '#64748b', '&:hover': { backgroundColor: '#f0f4f8' } }}>
+                  <Close fontSize="small" />
+                </IconButton>
+              </Tooltip>
             </Box>
           </Box>
           {todayBS && (
@@ -520,6 +814,7 @@ export default function Dashboard() {
           </Box>
         </Box>
       </Box>
+      )}
     </Box>
   )
 }

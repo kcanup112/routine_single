@@ -101,9 +101,18 @@ export async function unsubscribeFromPush() {
 
 // ─── In-app notifications (work over HTTP on any network) ───
 
-export async function fetchInAppNotifications(since = null, limit = 30) {
+export async function fetchInAppNotifications(since = null, limit = 30, etag = null) {
   const params = { limit }
   if (since) params.since = since
-  const { data } = await api.get('/notifications/in-app', { params })
-  return data
+  const headers = etag ? { 'If-None-Match': etag } : {}
+  try {
+    const response = await api.get('/notifications/in-app', { params, headers })
+    return { items: response.data, etag: response.headers?.etag || null }
+  } catch (err) {
+    // axios rejects 304 (outside 2xx) — for us it just means "unchanged"
+    if (err?.response?.status === 304) {
+      return { items: null, etag }
+    }
+    throw err
+  }
 }

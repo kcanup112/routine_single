@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   Typography,
   Button,
+  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -14,8 +15,9 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material'
-import { classService, semesterService, departmentService, roomService, api } from '../services'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Groups as GroupsIcon, AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material'
+import { classService, semesterService, departmentService, roomService, classSubjectService, classRoutineService, api } from '../services'
+import ClassSubjectPlanner from '../components/ClassSubjectPlanner'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
@@ -41,6 +43,8 @@ export default function Classes() {
     effective_date: null,
   })
   const [loading, setLoading] = useState(false)
+  const [plannerClass, setPlannerClass] = useState(null)
+  const [generatingClass, setGeneratingClass] = useState(null) // class id currently being generated
 
   const loadClasses = async () => {
     try {
@@ -195,6 +199,50 @@ export default function Classes() {
     }
   }
 
+  // Generate the theory routine for one class from its planner roster.
+  // Periods per subject (credit_hours) are split across the assigned theory
+  // teachers; the solver keeps existing routine entries and fills the rest.
+  const handleGenerateRoutine = async (classRow) => {
+    setGeneratingClass(classRow.id)
+    try {
+      const res = await classSubjectService.getClassSubjects(classRow.id)
+      const subjects = Array.isArray(res.data) ? res.data : []
+      const assignments = []
+      for (const subject of subjects) {
+        const theoryTeachers = subject.assignments.filter((a) => a.role === 'theory')
+        if (theoryTeachers.length === 0) continue // theory only for now
+        const periods = Math.max(1, parseInt(subject.credit_hours) || 3)
+        const base = Math.floor(periods / theoryTeachers.length)
+        const rem = periods % theoryTeachers.length
+        const teachers = theoryTeachers
+          .map((t, i) => ({ teacher_id: t.teacher_id, load: base + (i < rem ? 1 : 0) }))
+          .filter((t) => t.load > 0)
+        if (teachers.length > 0) {
+          assignments.push({ class_id: classRow.id, subjects: [{ subject_id: subject.subject_id, teachers }] })
+        }
+      }
+      if (assignments.length === 0) {
+        alert(`No theory teachers are assigned to ${classRow.name}'s subjects. Open the Teacher Planner (people icon) and add theory teachers first.`)
+        return
+      }
+      const genRes = await classRoutineService.generate(assignments)
+      const { placed, unplaced, error } = genRes.data
+      if (error) {
+        alert(error)
+        return
+      }
+      if (unplaced && unplaced.length > 0) {
+        alert(`Routine generated for ${classRow.name}: ${placed} period(s) placed, but ${unplaced.length} slot(s) could not be placed — the timetable may be full.`)
+      } else {
+        alert(`Routine generated for ${classRow.name}: ${placed} theory period(s) placed across ${assignments.length} subject(s).`)
+      }
+    } catch (error) {
+      console.error('Error generating routine:', error)
+      alert(error.response?.data?.detail || 'Failed to generate routine')
+    }
+    setGeneratingClass(null)
+  }
+
   const columns = [
     { field: 'id', headerName: 'ID', width: 70 },
     { field: 'name', headerName: school ? 'Section Name' : 'Class Name', width: 200 },
@@ -207,9 +255,28 @@ export default function Classes() {
     {
       field: 'actions',
       headerName: 'Actions',
-      width: 150,
+      width: 235,
       renderCell: (params) => (
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <IconButton
+            size="small"
+            onClick={() => handleGenerateRoutine(params.row)}
+            disabled={generatingClass !== null}
+            sx={{
+              color: '#16a34a',
+              backgroundColor: '#16a34a14',
+              borderRadius: '8px',
+              p: '5px',
+              '&:hover': { backgroundColor: '#16a34a28' },
+              '&:disabled': { color: '#94a3b8', backgroundColor: '#f1f5f9' },
+            }}
+            title="Generate routine (theory)"
+          >
+            {generatingClass === params.row.id ? <CircularProgress size={14} /> : <AutoAwesomeIcon fontSize="small" />}
+          </IconButton>
+          <IconButton size="small" onClick={() => setPlannerClass(params.row)} sx={{ color: '#7c3aed', backgroundColor: '#7c3aed14', borderRadius: '8px', p: '5px', '&:hover': { backgroundColor: '#7c3aed28' } }} title="Assign teachers">
+            <GroupsIcon fontSize="small" />
+          </IconButton>
           <IconButton size="small" onClick={() => handleEdit(params.row)} sx={{ color: '#2d6a6f', backgroundColor: '#2d6a6f18', borderRadius: '8px', p: '5px', '&:hover': { backgroundColor: '#2d6a6f30' } }}>
             <EditIcon fontSize="small" />
           </IconButton>
@@ -367,6 +434,13 @@ export default function Classes() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <ClassSubjectPlanner
+        open={Boolean(plannerClass)}
+        classRow={plannerClass}
+        allClasses={enrichedClasses}
+        onClose={() => setPlannerClass(null)}
+      />
     </Box>
   )
 }

@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Handle, Position, useReactFlow } from '@xyflow/react'
-import { Box, Typography, Avatar, TextField } from '@mui/material'
+import { Box, Typography, Avatar } from '@mui/material'
 
 const LOAD_STORAGE_KEY = 'kec_teacher_loads'
 function getStoredLoads() {
   try { return JSON.parse(localStorage.getItem(LOAD_STORAGE_KEY) || '{}') } catch { return {} }
 }
 
-export default function TeacherNode({ id, data }) {
+export default memo(function TeacherNode({ id, data }) {
   const { updateNodeData } = useReactFlow()
   const [load, setLoad] = useState(() => {
     if (data.load !== '' && data.load != null) return data.load
@@ -73,35 +73,53 @@ export default function TeacherNode({ id, data }) {
             ({teacher.abbreviation})
           </Typography>
         )}
-        <TextField
-          label="Load"
-          size="small"
-          type="number"
-          value={load}
-          onChange={(e) => setLoad(e.target.value)}
-          onBlur={() => {
-            const val = parseFloat(load) || 0
-            updateNodeData(id, { load: val })
-            const loads = getStoredLoads()
-            loads[id] = val
-            localStorage.setItem(LOAD_STORAGE_KEY, JSON.stringify(loads))
-          }}
-          onClick={(e) => e.stopPropagation()}
-          className="nodrag nopan"
-          inputProps={{ min: 0, max: 999, step: 0.5 }}
+        <Box
           sx={{
             mt: 0.75,
             width: '100%',
-            '& .MuiInputBase-input': { fontSize: '0.7rem', py: 0.4, px: 0.75 },
-            '& .MuiInputLabel-root': { fontSize: '0.65rem' },
-            '& .MuiOutlinedInput-root': {
-              bgcolor: '#fff',
-              '& fieldset': { borderColor: '#a5d6a7' },
-              '&:hover fieldset': { borderColor: '#66bb6a' },
-            },
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            bgcolor: '#fff',
+            borderRadius: 0.5,
+            border: '1px solid #a5d6a7',
+            px: 0.75,
+            py: 0.3,
+            '&:hover': { borderColor: '#66bb6a' },
           }}
-        />
+        >
+          <Typography sx={{ fontSize: '0.625rem', color: '#66bb6a', flexShrink: 0 }}>
+            Load
+          </Typography>
+          <input
+            type="number"
+            value={load}
+            onChange={(e) => setLoad(e.target.value)}
+            onBlur={() => {
+              const val = parseFloat(load) || 0
+              updateNodeData(id, { load: val })
+              const loads = getStoredLoads()
+              loads[id] = val
+              localStorage.setItem(LOAD_STORAGE_KEY, JSON.stringify(loads))
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="nodrag nopan"
+            min={0}
+            max={999}
+            step={1}
+            style={{
+              width: '100%',
+              border: 'none',
+              outline: 'none',
+              fontSize: '0.7rem',
+              fontFamily: 'inherit',
+              color: '#2e7d32',
+              background: 'transparent',
+              padding: '2px 0',
+            }}
+          />
+        </Box>
       </Box>
     </Box>
   )
-}
+})

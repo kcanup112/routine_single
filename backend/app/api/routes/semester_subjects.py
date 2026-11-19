@@ -9,6 +9,28 @@ from app.models.models import User
 
 router = APIRouter()
 
+@router.get("/semester-subjects/all/", response_model=List[dict])
+def get_all_semester_subjects(db: Session = Depends(get_db), current_user: User = Depends(require_read_access)):
+    """Bulk: every semester→subject pair with subject details in one request (hierarchy canvas load)."""
+    rows = (
+        db.query(SemesterSubject.semester_id, Subject)
+        .join(Subject, Subject.id == SemesterSubject.subject_id)
+        .all()
+    )
+    return [
+        {
+            "semester_id": semester_id,
+            "subject": {
+                "id": subject.id,
+                "name": subject.name,
+                "code": subject.code,
+                "is_lab": subject.is_lab,
+                "credit_hours": subject.credit_hours,
+            },
+        }
+        for semester_id, subject in rows
+    ]
+
 @router.get("/semester/{semester_id}/subjects/", response_model=List[dict])
 def get_semester_subjects(semester_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_read_access)):
     """Get all subjects for a semester"""

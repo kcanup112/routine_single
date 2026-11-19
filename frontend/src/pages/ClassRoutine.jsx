@@ -3196,13 +3196,13 @@ export default function ClassRoutine() {
                 return (
                   <Box
                     key={cellKey}
-                    onClick={() => isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
+                    onClick={() => !isBreakPeriod && isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
                     sx={{
                       display: 'flex',
                       alignItems: 'flex-start',
                       borderBottom: '1px solid #e8edf2',
                       p: 1.5,
-                      cursor: isAdmin() ? 'pointer' : 'default',
+                      cursor: isBreakPeriod ? 'default' : isAdmin() ? 'pointer' : 'default',
                       bgcolor: isDuplicate ? '#FFCDD2' :
                                (hasContent && cellData?.subject_id === 'BREAK') ? '#FFF3E0' :
                                isBreakPeriod ? '#FFF3E0' :
@@ -3679,6 +3679,7 @@ export default function ClassRoutine() {
                             const hasContent = cellData && !cellData.isContinuation
                             const availability = dropTargetAvailability[cellKey]
                             const isDuplicate = hasDuplicateAssignment(day.id, period.id)
+                            const isBreakPeriod = period.type === 'break' || period.is_teaching_period === false
                             
                             return (
                               <TableCell 
@@ -3687,11 +3688,11 @@ export default function ClassRoutine() {
                                 align="center"
                                 draggable={hasContent && isAdmin()}
                                 onDragStart={(e) => hasContent && isAdmin() && handleDragStart(e, day.id, period.id)}
-                                onDragOver={(e) => isAdmin() && handleDragOver(e, day.id, period.id)}
-                                onDrop={(e) => isAdmin() && handleDrop(e, day.id, period.id)}
+                                onDragOver={(e) => !isBreakPeriod && isAdmin() && handleDragOver(e, day.id, period.id)}
+                                onDrop={(e) => !isBreakPeriod && isAdmin() && handleDrop(e, day.id, period.id)}
                                 onDragEnd={handleDragEnd}
                                 sx={{ 
-                                  cursor: hasContent ? (isAdmin() ? 'move' : 'default') : (isAdmin() ? 'pointer' : 'default'),
+                                  cursor: isBreakPeriod ? 'default' : hasContent ? (isAdmin() ? 'move' : 'default') : (isAdmin() ? 'pointer' : 'default'),
                                   '&:hover': { bgcolor: isAdmin() ? 'action.hover' : 'inherit' },
                                   minHeight: 80,
                                   p: 1,
@@ -3706,7 +3707,7 @@ export default function ClassRoutine() {
                                   transition: 'background-color 0.2s',
                                   border: draggedItem?.key === cellKey ? '2px solid blue' : undefined,
                                 }}
-                                onClick={() => isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
+                                onClick={() => !isBreakPeriod && isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
                               >
                                 <Box sx={{ fontSize: '0.85rem', textAlign: 'center' }}>
                                   {renderCell(day.id, period.id)}

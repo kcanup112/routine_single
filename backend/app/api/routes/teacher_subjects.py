@@ -5,9 +5,31 @@ from app.core.database_saas import get_db
 from app.services.crud import TeacherSubjectService, SubjectService
 from app.schemas import schemas
 from app.auth.dependencies import require_read_access, require_write_access
-from app.models.models import User
+from app.models.models import User, Teacher, TeacherSubject
 
 router = APIRouter(prefix="/teacher-subjects", tags=["teacher-subjects"])
+
+@router.get("/all-mapping/", response_model=List[dict])
+def get_all_teacher_subject_mapping(db: Session = Depends(get_db), current_user: User = Depends(require_read_access)):
+    """Bulk: every subject→teacher assignment in one request (hierarchy canvas load)."""
+    rows = (
+        db.query(TeacherSubject.subject_id, Teacher)
+        .join(Teacher, Teacher.id == TeacherSubject.teacher_id)
+        .all()
+    )
+    return [
+        {
+            "subject_id": subject_id,
+            "teacher": {
+                "id": t.id,
+                "name": t.name,
+                "abbreviation": t.abbreviation,
+                "designation": t.designation,
+                "is_active": t.is_active,
+            },
+        }
+        for subject_id, t in rows
+    ]
 
 @router.get("/{teacher_id}/subjects/", response_model=List[schemas.Subject])
 def get_teacher_subjects(teacher_id: int, db: Session = Depends(get_db), current_user: User = Depends(require_read_access)):
