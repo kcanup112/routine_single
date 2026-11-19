@@ -2941,6 +2941,14 @@ export default function ClassRoutine() {
     }
   }
 
+  // Class changed while the mode is on → refresh the cohort for the new class
+  useEffect(() => {
+    if (!replacementMode) return
+    setRepHoverKey(null)
+    loadReplacementData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.class_id])
+
   // Is `teacherId` free at the given day + period window (across ALL classes)?
   const isTeacherFreeAt = (dayId, period, teacherId) => {
     const s = toMin(period?.start_time)
