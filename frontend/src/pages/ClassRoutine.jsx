@@ -3014,31 +3014,32 @@ export default function ClassRoutine() {
   const renderReplacementTooltip = (dayId, periodId) => {
     const r = getReplacementFor(dayId, periodId)
     if (!r) return null
+    // Elevated Dark Glass theme: bg #18181B · text #E4E4E7 · hairline #3F3F46
     if (r.type === 'info' || r.type === 'none-free') {
       return (
-        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.75rem', maxWidth: 280, display: 'block' }}>
+        <Typography variant="caption" sx={{ color: 'rgba(228, 228, 231, 0.7)', fontSize: '0.75rem', maxWidth: 280, display: 'block' }}>
           {r.text}
         </Typography>
       )
     }
     return (
       <Box sx={{ maxWidth: 300, fontSize: '0.75rem', lineHeight: 1.45 }}>
-        <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.62rem' }}>
+        <Typography variant="caption" sx={{ fontWeight: 800, color: 'rgba(228, 228, 231, 0.55)', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.62rem' }}>
           Suggested replacement · {r.dayName} {r.time}
         </Typography>
-        <Typography sx={{ fontWeight: 700, color: '#1a2332', fontSize: '0.85rem', mt: 0.25 }}>
+        <Typography sx={{ fontWeight: 700, color: '#E4E4E7', fontSize: '0.9rem', mt: 0.25 }}>
           {r.top.t.name}
         </Typography>
-        <Typography variant="caption" sx={{ color: '#64748b' }}>
+        <Typography variant="caption" sx={{ color: 'rgba(228, 228, 231, 0.7)' }}>
           Assigned to this class · free in this slot
         </Typography>
         {r.alternates.length > 0 && (
-          <Box sx={{ mt: 0.75, borderTop: '1px solid #e8edf2', pt: 0.5 }}>
-            <Typography variant="caption" sx={{ fontWeight: 700, color: '#8896a4', fontSize: '0.65rem' }}>
+          <Box sx={{ mt: 0.75, borderTop: '1px solid #3F3F46', pt: 0.5 }}>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: 'rgba(228, 228, 231, 0.55)', fontSize: '0.65rem' }}>
               Also available:
             </Typography>
             {r.alternates.map(a => (
-              <Typography key={a.t.id} variant="caption" sx={{ display: 'block', color: '#475569' }}>
+              <Typography key={a.t.id} variant="caption" sx={{ display: 'block', color: 'rgba(228, 228, 231, 0.85)' }}>
                 • {a.t.name}
               </Typography>
             ))}
@@ -3986,7 +3987,22 @@ export default function ClassRoutine() {
                                       placement="top"
                                       arrow
                                       leaveDelay={400}
-                                      slotProps={{ tooltip: { sx: { maxWidth: 320, fontSize: '0.75rem' } } }}
+                                      slotProps={{
+                                        tooltip: {
+                                          sx: {
+                                            maxWidth: 320,
+                                            fontSize: '0.75rem',
+                                            backgroundColor: 'rgba(24, 24, 27, 0.88)', // #18181B (Zinc 900) glass
+                                            backdropFilter: 'blur(10px)',
+                                            WebkitBackdropFilter: 'blur(10px)',
+                                            border: '1px solid #3F3F46', // 1px hairline
+                                            color: '#E4E4E7', // Soft White
+                                            borderRadius: '10px',
+                                            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.45)',
+                                            '& .MuiTooltip-arrow': { color: 'rgba(24, 24, 27, 0.88)' },
+                                          },
+                                        },
+                                      }}
                                     >
                                       <Box>{renderCell(day.id, period.id)}</Box>
                                     </Tooltip>
