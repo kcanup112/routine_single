@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   Typography,
@@ -25,6 +25,7 @@ import {
   IconButton,
   Snackbar,
   Alert,
+  Tooltip,
   useTheme,
   useMediaQuery,
 } from '@mui/material'
@@ -34,6 +35,7 @@ import {
   Delete as DeleteIcon,
   Fullscreen as FullscreenIcon,
   FullscreenExit as FullscreenExitIcon,
+  SwapHoriz as SwapHorizIcon,
 } from '@mui/icons-material'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
@@ -51,6 +53,7 @@ import {
   subjectService,
   teacherService,
   classRoutineService,
+  teacherSubjectService,
 } from '../services'
 import MultiSubjectLabDialog from '../components/MultiSubjectLabDialog'
 
@@ -125,6 +128,14 @@ export default function ClassRoutine() {
   const [subjects, setSubjects] = useState([])
   const [semesterSubjects, setSemesterSubjects] = useState([]) // Subjects for the selected semester
   const [teachers, setTeachers] = useState([])
+
+  // ── Find Replacement mode ──────────────────────────────────────────────────
+  const [replacementMode, setReplacementMode] = useState(false)
+  const [repLoading, setRepLoading] = useState(false)
+  const [repAllEntries, setRepAllEntries] = useState([])      // routine entries for ALL classes
+  const [repAllPeriods, setRepAllPeriods] = useState([])      // ALL periods (all shifts)
+  const [repSubjectTeachers, setRepSubjectTeachers] = useState({}) // subject_id -> [teacher, ...]
+  const [repHoverKey, setRepHoverKey] = useState(null)        // hovered cell key `${dayId}-${periodId}`
   
   const [formData, setFormData] = useState({
     programme_id: '',   // engineering mode
@@ -802,6 +813,8 @@ export default function ClassRoutine() {
         message: `Routine saved successfully! (${entries.length} entries)`,
         severity: 'success',
       })
+      // Keep replacement suggestions fresh after a save (if the mode is on)
+      if (replacementMode) loadReplacementData()
     } catch (error) {
       console.error('Error saving routine:', error)
       setSnackbar({
@@ -2839,6 +2852,198 @@ export default function ClassRoutine() {
     return count > 1
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Find Replacement mode — on hover, suggest a teacher who can cover a slot
+  // ═══════════════════════════════════════════════════════════════════════════
+  const toMin = (t) => {
+    if (!t) return null
+    const [h, m] = String(t).split(':').map(Number)
+    if (Number.isNaN(h) || Number.isNaN(m)) return null
+    return h * 60 + m
+  }
+
+  const repPeriodById = useMemo(
+    () => Object.fromEntries(repAllPeriods.map(p => [p.id, p])),
+    [repAllPeriods]
+  )
+
+  // For every day: list of { start, end, teacherId } intervals in which a teacher
+  // is teaching ANY class (multi-period spans expanded, shift-aware via times).
+  const teacherBusyByDay = useMemo(() => {
+    const m = new Map() // day_id -> [{ start, end, teacherId }]
+    for (const e of repAllEntries) {
+      if (!e.day_id || !e.period_id) continue
+      const p0 = repPeriodById[e.period_id]
+      if (!p0 || !p0.start_time || !p0.end_time) continue
+      const start = toMin(p0.start_time)
+      let end = toMin(p0.end_time)
+      // Expand multi-period span: follow consecutive period_number within same shift
+      const n = e.num_periods || 1
+      if (n > 1) {
+        let cur = p0
+        for (let i = 1; i < n; i++) {
+          const nx = repAllPeriods.find(
+            p => p.shift_id === cur.shift_id && p.period_number === cur.period_number + 1
+          )
+          if (!nx || !nx.end_time) break
+          cur = nx
+          const en = toMin(nx.end_time)
+          if (en !== null && (end === null || en > end)) end = en
+        }
+      }
+      if (start === null || end === null) continue
+      const list = m.get(e.day_id) || []
+      m.set(e.day_id, list)
+      for (const tid of [e.lead_teacher_id, e.assist_teacher_1_id, e.assist_teacher_2_id, e.assist_teacher_3_id]) {
+        if (tid != null) list.push({ start, end, teacherId: tid })
+      }
+    }
+    return m
+  }, [repAllEntries, repPeriodById, repAllPeriods])
+
+  const loadReplacementData = async () => {
+    setRepLoading(true)
+    try {
+      const [entriesRes, periodsRes, mappingRes] = await Promise.all([
+        classRoutineService.getAll(),
+        periodService.getAll(),
+        teacherSubjectService.getAllMapping(),
+      ])
+      setRepAllEntries(entriesRes.data || [])
+      setRepAllPeriods(periodsRes.data || [])
+      const map = {}
+      for (const row of mappingRes.data || []) {
+        if (!row || !row.teacher) continue
+        ;(map[row.subject_id] = map[row.subject_id] || []).push(row.teacher)
+      }
+      setRepSubjectTeachers(map)
+    } catch (err) {
+      console.error('Failed to load replacement data', err)
+      setSnackbar({ open: true, message: 'Failed to load replacement data', severity: 'error' })
+    } finally {
+      setRepLoading(false)
+    }
+  }
+
+  const toggleReplacementMode = () => {
+    if (replacementMode) {
+      setReplacementMode(false)
+      setRepHoverKey(null)
+    } else {
+      setReplacementMode(true)
+      loadReplacementData()
+    }
+  }
+
+  // Is `teacherId` free at the given day + period window (across ALL classes)?
+  const isTeacherFreeAt = (dayId, period, teacherId) => {
+    const s = toMin(period?.start_time)
+    const e = toMin(period?.end_time)
+    if (s === null || e === null) return true
+    const list = teacherBusyByDay.get(dayId) || []
+    return !list.some(iv => iv.teacherId === teacherId && iv.start < e && s < iv.end)
+  }
+
+  // Compute the recommendation for the hovered slot.
+  // Returns null (nothing to show) or { type: 'info' | 'none-free' | 'ok', ... }
+  const getReplacementFor = (dayId, periodId) => {
+    const cellData = routineData[`${dayId}-${periodId}`]
+    const period = periods.find(p => p.id === periodId)
+    const dayName = days.find(d => d.id === dayId)?.name
+    const time = period ? `${(period.start_time || '').substring(0, 5)}–${(period.end_time || '').substring(0, 5)}` : ''
+
+    if (!cellData || cellData.isContinuation) {
+      return { type: 'info', text: cellData?.isContinuation
+        ? `Continuation of “${cellData.subject_name || 'subject'}” — see its first period`
+        : 'No teacher assigned to this slot — nothing to replace' }
+    }
+    if (cellData.subject_id === 'BREAK' || cellData.subject_id === 'LC') {
+      return { type: 'info', text: 'Break / library consultation — nothing to replace' }
+    }
+
+    // Everyone assigned to this slot (lead + assistants; multi-subject labs included)
+    const assigned = new Set()
+    const addT = (id) => { if (id != null) assigned.add(id) }
+    if (cellData.lab_subjects && cellData.lab_subjects.length > 0) {
+      for (const ls of cellData.lab_subjects) {
+        addT(ls.lead_teacher_id)
+        addT(ls.assist_teacher_1_id)
+        addT(ls.assist_teacher_2_id)
+        addT(ls.assist_teacher_3_id)
+      }
+    }
+    addT(cellData.lead_teacher_id)
+    addT(cellData.assist_teacher_1_id)
+    addT(cellData.assist_teacher_2_id)
+    if (assigned.size === 0) {
+      return { type: 'info', text: 'No teacher assigned to this slot — nothing to replace' }
+    }
+
+    const candidates = teachers.filter(t => t.is_active !== false && !assigned.has(t.id))
+    const free = candidates.filter(t => isTeacherFreeAt(dayId, period, t.id))
+    if (free.length === 0) {
+      return { type: 'none-free', text: `No free teacher for ${dayName} ${time} — every other teacher has a class in this slot` }
+    }
+
+    // Rank: (1) teachers mapped to this subject, (2) anyone else free
+    const qualifiedIds = new Set((repSubjectTeachers[cellData.subject_id] || []).map(t => t.id))
+    const byName = (a, b) => a.name.localeCompare(b.name)
+    const tierSubject = free.filter(t => qualifiedIds.has(t.id)).sort(byName)
+    const tierOther = free.filter(t => !qualifiedIds.has(t.id)).sort(byName)
+    const pool = [...tierSubject, ...tierOther].map(t => ({
+      t,
+      tier: tierSubject.includes(t) ? 'subject' : 'other',
+    }))
+    return {
+      type: 'ok',
+      top: pool[0],
+      alternates: pool.slice(1, 4),
+      subjectName: cellData.subject_name,
+      dayName,
+      time,
+    }
+  }
+
+  const renderReplacementTooltip = (dayId, periodId) => {
+    const r = getReplacementFor(dayId, periodId)
+    if (!r) return null
+    if (r.type === 'info' || r.type === 'none-free') {
+      return (
+        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.75rem', maxWidth: 280, display: 'block' }}>
+          {r.text}
+        </Typography>
+      )
+    }
+    const tierText = r.top.tier === 'subject'
+      ? <>Teaches <strong>{r.subjectName}</strong> · free in this slot</>
+      : 'Free in this slot · not mapped to this subject'
+    return (
+      <Box sx={{ maxWidth: 300, fontSize: '0.75rem', lineHeight: 1.45 }}>
+        <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.4px', fontSize: '0.62rem' }}>
+          Suggested replacement · {r.dayName} {r.time}
+        </Typography>
+        <Typography sx={{ fontWeight: 700, color: '#1a2332', fontSize: '0.85rem', mt: 0.25 }}>
+          {r.top.t.name}
+        </Typography>
+        <Typography variant="caption" sx={{ color: '#64748b' }}>
+          {tierText}
+        </Typography>
+        {r.alternates.length > 0 && (
+          <Box sx={{ mt: 0.75, borderTop: '1px solid #e8edf2', pt: 0.5 }}>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: '#8896a4', fontSize: '0.65rem' }}>
+              Also available:
+            </Typography>
+            {r.alternates.map(a => (
+              <Typography key={a.t.id} variant="caption" sx={{ display: 'block', color: '#475569' }}>
+                • {a.t.name}
+              </Typography>
+            ))}
+          </Box>
+        )}
+      </Box>
+    )
+  }
+
   const renderCell = (dayId, periodId) => {
     const cellData = getCellData(dayId, periodId)
     
@@ -3529,20 +3734,78 @@ export default function ClassRoutine() {
                 </Grid>
 
                 <Grid item xs={12} sm={6} md={3}>
-                  <DatePicker
-                    label="Effective Date"
-                    value={formData.effective_date}
-                    onChange={(newValue) => setFormData({ ...formData, effective_date: newValue })}
-                    slotProps={{
-                      textField: {
-                        fullWidth: true,
-                        size: 'small',
-                      }
-                    }}
-                  />
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <DatePicker
+                        label="Effective Date"
+                        value={formData.effective_date}
+                        onChange={(newValue) => setFormData({ ...formData, effective_date: newValue })}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            size: 'small',
+                          }
+                        }}
+                      />
+                    </Box>
+                    <Tooltip
+                      title={replacementMode
+                        ? 'Replacement mode is ON — hover any slot to see who can cover it. Click to turn off.'
+                        : 'Turn on replacement mode, then hover any slot to get a suggested replacement teacher for that slot of that day.'}
+                      placement="top"
+                    >
+                      <Button
+                        size="small"
+                        onClick={toggleReplacementMode}
+                        disabled={repLoading}
+                        variant={replacementMode ? 'contained' : 'outlined'}
+                        startIcon={<SwapHorizIcon fontSize="small" />}
+                        sx={{
+                          borderRadius: '8px',
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.7rem',
+                          lineHeight: 1.2,
+                          whiteSpace: 'normal',
+                          px: 1.25,
+                          borderColor: '#2d6a6f',
+                          color: replacementMode ? '#ffffff' : '#2d6a6f',
+                          backgroundColor: replacementMode ? '#2d6a6f' : 'transparent',
+                          '&:hover': {
+                            backgroundColor: replacementMode ? '#235558' : '#e8f5f6',
+                            color: replacementMode ? '#ffffff' : '#2d6a6f',
+                          },
+                        }}
+                      >
+                        {repLoading ? 'Loading…' : 'Find Replacement'}
+                      </Button>
+                    </Tooltip>
+                  </Box>
                 </Grid>
               </Grid>
             </Paper>
+
+            {/* Replacement-mode hint banner */}
+            {replacementMode && (
+              <Box sx={{
+                mt: 2,
+                p: 1.25,
+                borderRadius: '10px',
+                bgcolor: '#fff8e1',
+                border: '1px solid #ffe082',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                flexWrap: 'wrap',
+              }}>
+                <SwapHorizIcon sx={{ fontSize: 18, color: '#f57f17' }} />
+                <Typography variant="body2" sx={{ color: '#795548', fontWeight: 600, fontSize: '0.78rem' }}>
+                  {repLoading
+                    ? 'Loading schedules of all classes…'
+                    : 'Replacement mode: hover over any slot to see who can cover it — the assigned teacher is excluded, and teachers who are free in that slot are preferred.'}
+                </Typography>
+              </Box>
+            )}
 
             {/* Routine Table */}
             {(school ? formData.department_id : formData.programme_id) && formData.class_id && (
@@ -3681,7 +3944,7 @@ export default function ClassRoutine() {
                             const isDuplicate = hasDuplicateAssignment(day.id, period.id)
                             
                             return (
-                              <TableCell 
+                              <TableCell
                                 key={cellKey}
                                 colSpan={colSpan}
                                 align="center"
@@ -3690,6 +3953,8 @@ export default function ClassRoutine() {
                                 onDragOver={(e) => isAdmin() && handleDragOver(e, day.id, period.id)}
                                 onDrop={(e) => isAdmin() && handleDrop(e, day.id, period.id)}
                                 onDragEnd={handleDragEnd}
+                                onMouseEnter={replacementMode ? () => setRepHoverKey(cellKey) : undefined}
+                                onMouseLeave={replacementMode ? () => setRepHoverKey(k => (k === cellKey ? null : k)) : undefined}
                                 sx={{ 
                                   cursor: hasContent ? (isAdmin() ? 'move' : 'default') : (isAdmin() ? 'pointer' : 'default'),
                                   '&:hover': { bgcolor: isAdmin() ? 'action.hover' : 'inherit' },
@@ -3709,7 +3974,19 @@ export default function ClassRoutine() {
                                 onClick={() => isAdmin() && handleOpenAssignment(day.id, period.id, day.name, period.order)}
                               >
                                 <Box sx={{ fontSize: '0.85rem', textAlign: 'center' }}>
-                                  {renderCell(day.id, period.id)}
+                                  {replacementMode ? (
+                                    <Tooltip
+                                      title={repHoverKey === cellKey ? renderReplacementTooltip(day.id, period.id) : ''}
+                                      placement="top"
+                                      arrow
+                                      leaveDelay={400}
+                                      slotProps={{ tooltip: { sx: { maxWidth: 320, fontSize: '0.75rem' } } }}
+                                    >
+                                      <Box>{renderCell(day.id, period.id)}</Box>
+                                    </Tooltip>
+                                  ) : (
+                                    renderCell(day.id, period.id)
+                                  )}
                                 </Box>
                               </TableCell>
                             )
