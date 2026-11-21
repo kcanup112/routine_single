@@ -159,6 +159,7 @@ export default function ClassRoutine() {
   })
   
   const [routineData, setRoutineData] = useState({})
+  const [allRoutines, setAllRoutines] = useState([]) // entries of ALL classes (for overall teacher load)
   const isLoadingRoutine = useRef(false) // true while data is being loaded from server (not a user edit)
   const [loading, setLoading] = useState(false)
   const [subjectSlotCounts, setSubjectSlotCounts] = useState({}) // Track remaining slots for each subject
@@ -270,6 +271,16 @@ export default function ClassRoutine() {
 
   useEffect(() => {
     loadInitialData()
+  }, [])
+
+  // Load ALL class routines once — used to compute each teacher's overall
+  // load across every class (same numbers as the Teacher Load Report page).
+  // The selected class itself is always read live from routineData.
+  useEffect(() => {
+    classRoutineService
+      .getAll()
+      .then(res => setAllRoutines(res.data || []))
+      .catch(e => console.error('Error loading all routines for teacher load:', e))
   }, [])
 
   useEffect(() => {
@@ -3490,6 +3501,81 @@ export default function ClassRoutine() {
     return cls ? cls.name : ''
   }
 
+  // ── Overall teacher load (all classes) for the selected class's teachers ──
+  // Same weighting as the Teacher Load Report (Schedules) page:
+  // Theory = 1.0, Full Lab = 0.8, Half Lab = 0.4 per period.
+  // Only teachers assigned to the selected class are shown, but each figure
+  // is that teacher's OVERALL weighted load across every class.
+  // The selected class is read live from routineData (updates instantly on
+  // assign/remove); all other classes come from the all-routines snapshot.
+  const teacherTotalLoad = useMemo(() => {
+    const totals = {}
+    const cohort = new Set()
+    const addLoad = (teacherId, periods, isLab, isHalfLab) => {
+      if (teacherId == null || !periods) return
+      const weight = isLab ? (isHalfLab ? 0.4 : 0.8) : 1.0
+      totals[teacherId] = (totals[teacherId] || 0) + periods * weight
+    }
+    const collect = (teacherId) => {
+      if (teacherId != null) cohort.add(teacherId)
+    }
+
+    // 1) All classes except the selected one (server snapshot)
+    const selectedClassId = parseInt(formData.class_id)
+    allRoutines.forEach(entry => {
+      if (!entry.subject) return // skip BREAK / LC
+      if (selectedClassId && entry.class_id === selectedClassId) return // handled live below
+      const periods = entry.num_periods || 1
+      const weight = entry.is_lab ? (entry.is_half_lab ? 0.4 : 0.8) : 1.0
+      ;[entry.lead_teacher_id, entry.assist_teacher_1_id, entry.assist_teacher_2_id, entry.assist_teacher_3_id].forEach(tid => {
+        if (tid != null) totals[tid] = (totals[tid] || 0) + periods * weight
+      })
+    })
+
+    // 2) Selected class — live from routineData (updates on assign/remove)
+    Object.values(routineData).forEach(assignment => {
+      if (assignment.isContinuation) return
+      if (assignment.subject_id === 'BREAK' || assignment.subject_id === 'LC') return
+
+      if (assignment.lab_subjects && assignment.lab_subjects.length > 0) {
+        // Multi-subject lab: each lab subject has its own teachers, span and flags
+        assignment.lab_subjects.forEach(ls => {
+          const periods = ls.num_periods || assignment.num_periods || 1
+          addLoad(ls.lead_teacher_id, periods, true, ls.is_half_lab)
+          addLoad(ls.assist_teacher_1_id, periods, true, ls.is_half_lab)
+          addLoad(ls.assist_teacher_2_id, periods, true, ls.is_half_lab)
+          collect(ls.lead_teacher_id)
+          collect(ls.assist_teacher_1_id)
+          collect(ls.assist_teacher_2_id)
+        })
+      } else {
+        const periods = assignment.num_periods || 1
+        addLoad(assignment.lead_teacher_id, periods, assignment.is_lab, assignment.is_half_lab)
+        addLoad(assignment.assist_teacher_1_id, periods, assignment.is_lab, assignment.is_half_lab)
+        addLoad(assignment.assist_teacher_2_id, periods, assignment.is_lab, assignment.is_half_lab)
+        collect(assignment.lead_teacher_id)
+        collect(assignment.assist_teacher_1_id)
+        collect(assignment.assist_teacher_2_id)
+      }
+    })
+
+    return { totals, cohort }
+  }, [allRoutines, routineData, formData.class_id])
+
+  // Panel entries: [abbreviation, overall load] for each teacher of the class
+  const classTeacherLoads = useMemo(() => {
+    const list = []
+    teacherTotalLoad.cohort.forEach(tid => {
+      const t = teachers.find(x => x.id === tid)
+      const label = t?.abbreviation || t?.name
+      if (!label) return
+      list.push([label, teacherTotalLoad.totals[tid] || 0])
+    })
+    return list.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [teacherTotalLoad, teachers])
+
+  const formatLoad = (v) => Number(v.toFixed(1))
+
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box>
@@ -3503,6 +3589,39 @@ export default function ClassRoutine() {
               Create and manage class schedules with drag-and-drop functionality
             </Typography>
           </Box>
+          {/* Overall load (all classes) of the selected class's teachers (live) */}
+          {formData.class_id && classTeacherLoads.length > 0 && (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 1.5,
+                justifyContent: 'flex-end',
+                maxWidth: '55%',
+                bgcolor: '#f8fafc',
+                border: '1px solid #e8edf2',
+                borderRadius: '12px',
+                px: 2,
+                py: 1.25,
+              }}
+            >
+              <Tooltip title="Overall weighted load across ALL classes (theory + practical) for teachers assigned to this class">
+                <Typography variant="body2" sx={{ color: '#8896a4', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'help' }}>
+                  Total Load
+                </Typography>
+              </Tooltip>
+              {classTeacherLoads.map(([label, load]) => (
+                <Typography
+                  key={label}
+                  variant="body2"
+                  sx={{ color: '#1a2332', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  {label}:{formatLoad(load)}
+                </Typography>
+              ))}
+            </Box>
+          )}
         </Box>
 
         <Paper elevation={0} sx={{ mb: 2, borderRadius: '16px', overflow: 'hidden', border: '1px solid #e8edf2' }}>
