@@ -245,6 +245,9 @@ export default function ClassRoutine() {
     assist_teacher_2: { checking: false, available: true, conflicts: [] },
   })
 
+  // Right-edge hover panel (glassy) — full teacher names + overall load
+  const [edgePanelOpen, setEdgePanelOpen] = useState(false)
+
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -3562,16 +3565,19 @@ export default function ClassRoutine() {
     return { totals, cohort }
   }, [allRoutines, routineData, formData.class_id])
 
-  // Panel entries: [abbreviation, overall load] for each teacher of the class
+  // Panel entries: { name, abbr, load } for each teacher of the class
   const classTeacherLoads = useMemo(() => {
     const list = []
     teacherTotalLoad.cohort.forEach(tid => {
       const t = teachers.find(x => x.id === tid)
-      const label = t?.abbreviation || t?.name
-      if (!label) return
-      list.push([label, teacherTotalLoad.totals[tid] || 0])
+      if (!t) return
+      list.push({
+        name: t.name,
+        abbr: t.abbreviation || t.name,
+        load: teacherTotalLoad.totals[tid] || 0,
+      })
     })
-    return list.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    return list.sort((a, b) => b.load - a.load || a.name.localeCompare(b.name))
   }, [teacherTotalLoad, teachers])
 
   const formatLoad = (v) => Number(v.toFixed(1))
@@ -3611,20 +3617,20 @@ export default function ClassRoutine() {
                   Total Load
                 </Typography>
               </Tooltip>
-              {classTeacherLoads.map(([label, load]) => (
+              {classTeacherLoads.map(entry => (
                 <Typography
-                  key={label}
+                  key={entry.abbr}
                   variant="body2"
                   sx={{ color: '#1a2332', fontWeight: 700, whiteSpace: 'nowrap' }}
                 >
-                  {label}:{formatLoad(load)}
+                  {entry.abbr}:{formatLoad(entry.load)}
                 </Typography>
               ))}
             </Box>
           )}
         </Box>
 
-        <Paper elevation={0} sx={{ mb: 2, borderRadius: '16px', overflow: 'hidden', border: '1px solid #e8edf2' }}>
+        <Paper elevation={0} sx={{ mb: 2, borderRadius: '16px', overflow: 'hidden', border: '1px solid #e8edf2', position: 'relative' }}>
           <Tabs 
             value={tabValue} 
             onChange={(e, newValue) => setTabValue(newValue)}
@@ -3655,6 +3661,43 @@ export default function ClassRoutine() {
             <Tab label="Export" disabled={false} />
             <Tab label="Day-wise Export" disabled={false} />
           </Tabs>
+
+          {/* Small marker on the form's right edge (scrolls with it): hints the right-edge hover panel */}
+          {!isMobile && classTeacherLoads.length > 0 && (
+            <Tooltip
+              title="Hover the right edge of the screen to see this class's teachers' total load"
+              placement="left"
+            >
+              <Box
+                aria-label="Right edge total load panel"
+                sx={{
+                  position: 'absolute',
+                  right: 0,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: 26,
+                  height: 52,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: 'rgba(255, 255, 255, 0.55)',
+                  backdropFilter: 'blur(8px) saturate(1.3)',
+                  WebkitBackdropFilter: 'blur(8px) saturate(1.3)',
+                  border: '1px solid rgba(255, 255, 255, 0.7)',
+                  borderRight: 'none',
+                  borderRadius: '12px 0 0 12px',
+                  boxShadow: '-2px 2px 12px rgba(26, 35, 50, 0.08)',
+                  color: '#2d6a6f',
+                  fontSize: '1.1rem',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  zIndex: 5,
+                }}
+              >
+                ❯
+              </Box>
+            </Tooltip>
+          )}
 
           <TabPanel value={tabValue} index={0}>
             {/* Compact Form Section */}
@@ -4317,6 +4360,59 @@ export default function ClassRoutine() {
             </Paper>
           </TabPanel>
         </Paper>
+
+        {/* Right-edge hover panel: full teacher names + overall load (glassy, slides in from right) */}
+        {!isMobile && classTeacherLoads.length > 0 && (
+          <Box
+            onMouseEnter={() => setEdgePanelOpen(true)}
+            onMouseLeave={() => setEdgePanelOpen(false)}
+            sx={{
+              position: 'fixed',
+              top: 0,
+              right: 0,
+              height: '100vh',
+              width: 10,
+              zIndex: 1200,
+              pointerEvents: 'auto',
+            }}
+          >
+            <Box
+              sx={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: edgePanelOpen ? 'translate(0, -50%)' : 'translate(130%, -50%)',
+                transition: 'transform 0.25s ease',
+                width: 280,
+                maxWidth: '80vw',
+                maxHeight: '70vh',
+                overflowY: 'auto',
+                borderRadius: '16px',
+                border: '1px solid rgba(255, 255, 255, 0.7)',
+                bgcolor: 'rgba(255, 255, 255, 0.55)',
+                backdropFilter: 'blur(14px) saturate(1.4)',
+                WebkitBackdropFilter: 'blur(14px) saturate(1.4)',
+                boxShadow: '0 8px 32px rgba(26, 35, 50, 0.14)',
+                px: 2.5,
+                py: 2,
+                pointerEvents: edgePanelOpen ? 'auto' : 'none',
+              }}
+            >
+              <Typography variant="body2" sx={{ color: '#8896a4', fontWeight: 700, mb: 1.25 }}>
+                Total Load
+              </Typography>
+              {classTeacherLoads.map(entry => (
+                <Typography
+                  key={entry.abbr}
+                  variant="body2"
+                  sx={{ color: '#1a2332', fontWeight: 700, lineHeight: 1.8 }}
+                >
+                  {entry.name}:<Box component="span" sx={{ color: '#2d6a6f', ml: 0.5 }}>{formatLoad(entry.load)}</Box>
+                </Typography>
+              ))}
+            </Box>
+          </Box>
+        )}
 
         {/* Assignment Dialog */}
         <Dialog 
