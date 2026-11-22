@@ -16,7 +16,7 @@ import {
   Alert,
   Tooltip,
 } from '@mui/material'
-import { Refresh as RefreshIcon } from '@mui/icons-material'
+import { Refresh as RefreshIcon, Download as DownloadIcon } from '@mui/icons-material'
 import { roomService, dayService, periodService, classRoutineService } from '../services'
 
 // ── Section rules ────────────────────────────────────────────────────────────
@@ -42,6 +42,64 @@ const ordinal = (i) => (i < 3 ? ['1st', '2nd', '3rd'][i] : `${i + 1}th`)
 
 const fmtTime = (t) => (t || '').substring(0, 5)
 
+// ── Shared grid builders (used by the on-screen table and the Excel export) ──
+// Flatten a section's (day, room) groups into one row per lab entry, marking
+// which row starts a day block / room block and by how many rows it spans.
+const buildRows = (groups, sortedDays, todayName) => {
+  const out = []
+  const dayRowCounts = {}
+  groups.forEach(g => { dayRowCounts[g.dayId] = (dayRowCounts[g.dayId] || 0) + g.entries.length })
+  const seenDay = {}
+  const seenRoom = {}
+  groups.forEach(g => {
+    const day = sortedDays.find(d => d.id === g.dayId)
+    const roomKey = g.room.id || g.room.room_number
+    g.entries.forEach(entry => {
+      const isDayStart = !seenDay[g.dayId]
+      const isRoomStart = !seenRoom[g.dayId + '|' + roomKey]
+      out.push({
+        day,
+        isDayStart,
+        daySpan: isDayStart ? dayRowCounts[g.dayId] : 0,
+        room: g.room,
+        isRoomStart,
+        roomSpan: isRoomStart ? g.entries.length : 0,
+        entry,
+        isToday: Boolean(day && day.name === todayName),
+      })
+      seenDay[g.dayId] = true
+      seenRoom[g.dayId + '|' + roomKey] = true
+    })
+  })
+  return out
+}
+
+// For one grid row, the period cells: { pi, active, span } — continuations of
+// a multi-period entry are skipped (the active cell carries the colSpan).
+const entryCellSpans = (row, teachingPeriods) => {
+  const cells = []
+  let skip = 0
+  teachingPeriods.forEach((p, pi) => {
+    if (skip > 0) { skip -= 1; return }
+    if (row.entry.period_id === p.id) {
+      const span = Math.min(row.entry.num_periods || 1, teachingPeriods.length - pi)
+      cells.push({ pi, active: true, span })
+      if (span > 1) skip = span - 1
+    } else {
+      cells.push({ pi, active: false, span: 1 })
+    }
+  })
+  return cells
+}
+
+// Display lines for an entry cell (class / subject / group / ×N periods)
+const entryTextLines = (e) => [
+  e.class ? e.class.name : '',
+  e.subject ? e.subject.name : '',
+  e.group && e.group !== 'BREAK' && e.group !== 'LC' ? `Group ${e.group}` : '',
+  (e.num_periods || 1) > 1 ? `×${e.num_periods} periods` : '',
+].filter(Boolean)
+
 const LabSchedule = () => {
   const [tab, setTab] = useState(0)
   const [rooms, setRooms] = useState([])
@@ -51,6 +109,7 @@ const LabSchedule = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [lastRefreshed, setLastRefreshed] = useState(null)
+  const [exporting, setExporting] = useState(false)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -186,51 +245,161 @@ const LabSchedule = () => {
   }, [groups])
 
   // ── Flatten groups into table rows (day cell + room cell with rowSpans) ───
-  const tableRows = useMemo(() => {
-    const out = []
-    const dayRowCounts = {}
-    groups.forEach(g => { dayRowCounts[g.dayId] = (dayRowCounts[g.dayId] || 0) + g.entries.length })
-    const seenDay = {}
-    const seenRoom = {}
-    groups.forEach(g => {
-      const day = sortedDays.find(d => d.id === g.dayId)
-      const roomKey = g.room.id || g.room.room_number
-      g.entries.forEach(entry => {
-        const isDayStart = !seenDay[g.dayId]
-        const isRoomStart = !seenRoom[g.dayId + '|' + roomKey]
-        out.push({
-          day,
-          isDayStart,
-          daySpan: isDayStart ? dayRowCounts[g.dayId] : 0,
-          room: g.room,
-          isRoomStart,
-          roomSpan: isRoomStart ? g.entries.length : 0,
-          entry,
-          isToday: Boolean(day && day.name === todayName),
-        })
-        seenDay[g.dayId] = true
-        seenRoom[g.dayId + '|' + roomKey] = true
-      })
-    })
-    return out
-  }, [groups, sortedDays, todayName])
+  const tableRows = useMemo(
+    () => buildRows(groups, sortedDays, todayName),
+    [groups, sortedDays, todayName]
+  )
 
-  const renderEntryCells = (row) => {
-    const cells = []
-    let skip = 0
-    teachingPeriods.forEach((p, pi) => {
-      if (skip > 0) { skip -= 1; return }
-      const isActive = row.entry.period_id === p.id
-      if (isActive) {
-        const span = Math.min(row.entry.num_periods || 1, teachingPeriods.length - pi)
-        cells.push({ pi, active: true, span })
-        if (span > 1) skip = span - 1
-      } else {
-        cells.push({ pi, active: false, span: 1 })
-      }
-    })
-    return cells
-  }
+  const renderEntryCells = (row) => entryCellSpans(row, teachingPeriods)
+
+  const totalSessions = useMemo(
+    () => Object.values(sectionData).reduce((n, gs) => n + gs.reduce((m, g) => m + g.entries.length, 0), 0),
+    [sectionData]
+  )
+
+  // ── Excel export: one worksheet per lab section, landscape A4, fit to width ──
+  const handleExport = useCallback(async () => {
+    if (loading || exporting || totalSessions === 0) return
+    setExporting(true)
+    try {
+      const ExcelJS = (await import('exceljs')).default
+      const wb = new ExcelJS.Workbook()
+      wb.creator = 'Routine Scheduler'
+      wb.created = new Date()
+
+      const thin = { style: 'thin', color: { argb: 'FFB6C4D0' } }
+      const BORDER = { top: thin, bottom: thin, left: thin, right: thin }
+      const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } })
+
+      SECTIONS.forEach(sec => {
+        const groups = sectionData[sec.id] || []
+        const rows = buildRows(groups, sortedDays, todayName)
+        const nCols = 2 + teachingPeriods.length
+        const roomsCount = new Set(groups.map(g => g.room.id || g.room.room_number)).size
+        const sessionCount = groups.reduce((n, g) => n + g.entries.length, 0)
+
+        const ws = wb.addWorksheet(sec.tab)
+        ws.views = [{ showGridLines: false }]
+        // Landscape A4 scaled to one page wide; title + header repeat on print
+        ws.pageSetup = {
+          paperSize: 9,
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          horizontalCentered: true,
+        }
+        ws.properties.pageSetUpPr = { fitToPage: true }
+
+        // Row 1 — section title
+        ws.mergeCells(1, 1, 1, nCols)
+        const title = ws.getCell(1, 1)
+        title.value = `${sec.tab} — Lab Schedule`
+        title.font = { size: 14, bold: true, color: { argb: 'FFFFFFFF' } }
+        title.fill = fill('FF1A2332')
+        title.alignment = { horizontal: 'center', vertical: 'middle' }
+        ws.getRow(1).height = 26
+
+        // Row 2 — summary line
+        ws.mergeCells(2, 1, 2, nCols)
+        const summary = ws.getCell(2, 1)
+        summary.value = rows.length === 0
+          ? 'No lab sessions scheduled this week — sessions appear here once class routine entries are assigned to this lab.'
+          : `${roomsCount} lab room${roomsCount === 1 ? '' : 's'} · ${sessionCount} session${sessionCount === 1 ? '' : 's'} this week · Generated ${new Date().toLocaleString()}`
+        summary.font = { size: 9, italic: true, color: { argb: 'FF64748B' } }
+        summary.alignment = { horizontal: 'center', vertical: 'middle' }
+        ws.getRow(2).height = 16
+
+        if (rows.length === 0) return // empty section: title + note only
+
+        // Row 3 — header (repeats on every printed page)
+        ws.printTitleRows = '1:3'
+        const head = ws.getRow(3)
+        head.height = 30
+        const setHead = (cell, text) => {
+          cell.value = text
+          cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } }
+          cell.fill = fill('FF335C67')
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+          cell.border = BORDER
+        }
+        setHead(head.getCell(1), 'Day')
+        setHead(head.getCell(2), 'Lab Room')
+        teachingPeriods.forEach((p, i) => setHead(head.getCell(3 + i), `${ordinal(i)}\n${fmtTime(p.start_time)}–${fmtTime(p.end_time)}`))
+
+        ws.getColumn(1).width = 12
+        ws.getColumn(2).width = 16
+        teachingPeriods.forEach((_, i) => { ws.getColumn(3 + i).width = 12.5 })
+
+        // Body — one Excel row per lab entry (day/room cells merged across their blocks)
+        rows.forEach((row, ri) => {
+          const r = 4 + ri
+          ws.getRow(r).height = Math.max(22, entryTextLines(row.entry).length * 12.5 + 8)
+
+          if (row.isDayStart) {
+            if (row.daySpan > 1) ws.mergeCells(r, 1, r + row.daySpan - 1, 1)
+            const c = ws.getCell(r, 1)
+            c.value = row.day ? `${row.day.name}${row.isToday ? '  (Today)' : ''}` : ''
+            c.font = { size: 10, bold: true, color: { argb: row.isToday ? 'FF2D6A6F' : 'FF1A2332' } }
+            c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+            for (let dr = 0; dr < row.daySpan; dr++) {
+              const m = ws.getCell(r + dr, 1)
+              m.fill = fill('FFEEF2F7')
+              m.border = BORDER
+            }
+          }
+
+          if (row.isRoomStart) {
+            if (row.roomSpan > 1) ws.mergeCells(r, 2, r + row.roomSpan - 1, 2)
+            const c = ws.getCell(r, 2)
+            const actual = row.room.actual
+            c.value = (row.room.name || row.room.room_number)
+              + (actual ? `\n(held in ${actual.name || actual.room_number})` : '')
+            c.font = { size: 9, bold: true, color: { argb: 'FF475569' } }
+            c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+            for (let dr = 0; dr < row.roomSpan; dr++) {
+              const m = ws.getCell(r + dr, 2)
+              m.fill = fill('FFF7F9FC')
+              m.border = BORDER
+            }
+          }
+
+          entryCellSpans(row, teachingPeriods).forEach(({ pi, active, span }) => {
+            const col = 3 + pi
+            const range = []
+            for (let dc = 0; dc < span; dc++) range.push(ws.getCell(r, col + dc))
+            if (active) {
+              if (span > 1) ws.mergeCells(r, col, r, col + span - 1)
+              const c = ws.getCell(r, col)
+              c.value = entryTextLines(row.entry).join('\n')
+              c.font = { size: 9 }
+              c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+            }
+            range.forEach(m => {
+              m.border = BORDER
+              if (row.isToday) m.fill = fill('FFECF5F5')
+            })
+          })
+        })
+      })
+
+      const buf = await wb.xlsx.writeBuffer()
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Lab-Schedule-${new Date().toISOString().slice(0, 10)}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } catch (err) {
+      console.error('Lab schedule export error:', err)
+      setError('Export failed — please try again.')
+    } finally {
+      setExporting(false)
+    }
+  }, [loading, exporting, totalSessions, sectionData, sortedDays, teachingPeriods, todayName])
 
   return (
     <Box>
@@ -250,6 +419,22 @@ const LabSchedule = () => {
               Refreshed {lastRefreshed.toLocaleTimeString()}
             </Typography>
           )}
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={exporting ? <CircularProgress size={14} color="inherit" /> : <DownloadIcon fontSize="small" />}
+            onClick={handleExport}
+            disabled={loading || exporting || totalSessions === 0}
+            sx={{
+              bgcolor: '#2d6a6f',
+              backgroundImage: 'none',
+              '&:hover': { bgcolor: '#24565a', backgroundImage: 'none', boxShadow: '0 6px 16px rgba(45, 106, 111, 0.3)' },
+              fontWeight: 700,
+              textTransform: 'none',
+            }}
+          >
+            Export Excel
+          </Button>
           <Button
             variant="outlined"
             size="small"
