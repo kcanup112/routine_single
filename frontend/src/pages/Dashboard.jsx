@@ -477,8 +477,8 @@ export default function Dashboard() {
       <Box sx={{ flex: 1, p: { xs: 2, md: 3 }, overflowY: 'auto' }}>
 
         {/* ── Top header ── */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', mb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, justifyContent: 'flex-start' }}>
             <Box
               component="img"
               src="/logo.png"
@@ -495,7 +495,15 @@ export default function Dashboard() {
               </Typography>
             </Box>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ textAlign: 'center' }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1a2332', mb: 0.25 }}>
+              Main Dashboard
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#8896a4' }}>
+              Class Schedule &amp; Academic Management
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'flex-end' }}>
             <Tooltip title={rightPanelOpen ? 'Hide calendar panel' : 'Show calendar panel'} placement="bottom">
               <Button
                 size="small"
@@ -529,16 +537,6 @@ export default function Dashboard() {
               </Box>
             )}
           </Box>
-        </Box>
-
-        {/* ── Main title ── */}
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#1a2332', mb: 0.5 }}>
-            Main Dashboard
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#8896a4' }}>
-            Class Schedule &amp; Academic Management
-          </Typography>
         </Box>
 
         {/* ── Today at a Glance (all classes: Now / Up Next) ── */}

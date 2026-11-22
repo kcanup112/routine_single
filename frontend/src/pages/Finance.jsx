@@ -238,15 +238,17 @@ const Finance = () => {
       <Box sx={{ 
         mb: 3, 
         p: 3, 
-        borderRadius: 2,
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        color: 'white',
-        boxShadow: 3,
+        borderRadius: 3,
+        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(203, 213, 225, 0.55) 100%)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        border: '1px solid rgba(148, 163, 184, 0.35)',
+        boxShadow: '0 8px 32px rgba(15, 23, 42, 0.08)',
       }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-          💰 Finance Management
+        <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, color: '#1e293b' }}>
+          Finance Management
         </Typography>
-        <Typography variant="body1" sx={{ opacity: 0.9 }}>
+        <Typography variant="body1" sx={{ color: '#475569' }}>
           Manage position rates and teacher workload configurations
         </Typography>
       </Box>
@@ -273,20 +275,24 @@ const Finance = () => {
           }}
         >
           <Tab label="⚙️ Settings" />
-          <Tab label="📊 Effective Load" />
+          <Tab label="Effective Load" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Box sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(203, 213, 225, 0.55) 100%)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: '1px solid rgba(148, 163, 184, 0.35)',
+            boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)',
             borderRadius: 2,
             mb: 3,
           }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#667eea', mb: 1 }}>
-              💵 Position Payment Rates
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1e293b', mb: 1 }}>
+              Position Payment Rates
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: '#475569' }}>
               Set the payment rates for different teaching positions. Rates will be used to calculate teacher payments.
             </Typography>
           </Box>
@@ -378,10 +384,10 @@ const Finance = () => {
             borderRadius: 2,
             mb: 3,
           }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#667eea', mb: 1 }}>
-              📊 Teacher Effective Load
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#000000', mb: 1 }}>
+              Teacher Effective Load
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{ color: '#000000' }}>
               Set the effective load and position for each teacher. This automatically syncs with the Teachers list.
             </Typography>
           </Box>
@@ -443,13 +449,13 @@ const Finance = () => {
                 <TableRow sx={{ 
                   background: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
                 }}>
-                  <TableCell sx={{ color: 'white', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
                     Teacher
                   </TableCell>
-                  <TableCell sx={{ color: 'white', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
                     Position
                   </TableCell>
-                  <TableCell sx={{ color: 'white', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
                     Effective Load
                   </TableCell>
                 </TableRow>
@@ -466,7 +472,7 @@ const Finance = () => {
                     }}
                   >
                     <TableCell>
-                      <Typography variant="body1" fontWeight={600} color="#667eea">
+                      <Typography variant="body1" fontWeight={600} color="#000000">
                         {item.teacher_name}
                       </Typography>
                     </TableCell>

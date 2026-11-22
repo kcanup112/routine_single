@@ -24,42 +24,44 @@ import {
   Button,
 } from '@mui/material'
 import {
-  Menu as MenuIcon,
-  Dashboard as DashboardIcon,
-  Business as DepartmentIcon,
-  School as ProgrammeIcon,
-  CalendarMonth as SemesterIcon,
-  Person as TeacherIcon,
-  MenuBook as SubjectIcon,
-  Class as ClassIcon,
-  Today as DayIcon,
-  AccessTime as PeriodIcon,
-  WorkHistory as ShiftIcon,
-  Schedule as ScheduleIcon,
-  ExpandLess,
-  ExpandMore,
-  Settings as SettingsIcon,
-  GroupWork as AcademicIcon,
-  ViewList as RoutineIcon,
-  TableChart as ClassRoutineIcon,
-  PersonOutline as TeacherRoutineIcon,
-  VisibilityOff as HideIcon,
-  Visibility as ShowIcon,
-  AttachMoney as FinanceIcon,
-  AccountCircle,
-  Logout,
-  Lock as LockIcon,
-  ManageAccounts,
-  Login as LoginIcon,
-  Event as CalendarIcon,
-  AdminPanelSettings as AdminIcon,
-  Business,
-  MeetingRoom as RoomIcon,
-  AccountTree as HierarchyIcon,
-  Campaign as BroadcastIcon,
-} from '@mui/icons-material'
+  Bars3Icon as MenuIcon,
+  Squares2X2Icon as DashboardIcon,
+  BuildingOffice2Icon as DepartmentIcon,
+  AcademicCapIcon as ProgrammeIcon,
+  CalendarDaysIcon as SemesterIcon,
+  CalendarDaysIcon,
+  UserIcon as TeacherIcon,
+  BookOpenIcon as SubjectIcon,
+  RectangleGroupIcon as ClassIcon,
+  SunIcon as DayIcon,
+  ClockIcon as PeriodIcon,
+  ArrowPathRoundedSquareIcon as ShiftIcon,
+  ClipboardDocumentListIcon as ScheduleIcon,
+  ChevronUpIcon as ExpandLess,
+  ChevronDownIcon as ExpandMore,
+  Cog6ToothIcon as SettingsIcon,
+  AcademicCapIcon as AcademicIcon,
+  QueueListIcon as RoutineIcon,
+  TableCellsIcon as ClassRoutineIcon,
+  UserCircleIcon as TeacherRoutineIcon,
+  BeakerIcon,
+  EyeSlashIcon as HideIcon,
+  EyeIcon as ShowIcon,
+  BanknotesIcon as FinanceIcon,
+  UserCircleIcon as AccountCircle,
+  ArrowRightOnRectangleIcon as Logout,
+  LockClosedIcon as LockIcon,
+  UsersIcon as ManageAccounts,
+  ArrowLeftOnRectangleIcon as LoginIcon,
+  CalendarIcon,
+  ShieldCheckIcon as AdminIcon,
+  HomeModernIcon as RoomIcon,
+  ShareIcon as HierarchyIcon,
+  MegaphoneIcon as BroadcastIcon,
+} from '@heroicons/react/24/outline'
 
 const drawerWidth = 240
+const collapsedWidth = 72
 
 function buildMenuSections(school) {
   return [
@@ -146,38 +148,57 @@ export default function Layout() {
   }
 
   const drawer = (
-    <Box sx={{ 
+    <Box
+      className={sidebarVisible ? undefined : 'sidebar-collapsed'}
+      sx={{
       height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
       background: '#ffffff',
       borderRight: '1px solid #e2e8f0',
     }}>
-      <Toolbar sx={{ 
+      <Toolbar className="sidebar-toolbar" sx={{
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center',
         px: 2,
         borderBottom: '1px solid #e2e8f0',
       }}>
-        <Typography variant="h6" noWrap component="div" sx={{ 
-          fontWeight: 700,
-          background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-        }}>
-          {'\u{1F4DA}'} {'Routine'}
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{
+            width: 36,
+            height: 36,
+            borderRadius: 2,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+            color: '#ffffff',
+            boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
+            flexShrink: 0,
+          }}>
+            <CalendarDaysIcon style={{ width: 22, height: 22 }} />
+          </Box>
+          <Typography className="sidebar-brand-text" variant="h6" noWrap component="div" sx={{
+            fontWeight: 800,
+            letterSpacing: '-0.02em',
+            color: '#335c67',
+          }}>
+            {'Routine'}
+          </Typography>
+        </Box>
 
       </Toolbar>
       
-      <List sx={{ px: 1, py: 2 }}>
+      <List sx={{ px: 1, py: 2, flex: 1, overflowY: 'auto' }}>
           <>
             {/* Dashboard/Home - Always visible */}
-            <ListItem disablePadding sx={{ mb: 0.5 }}>
+            <ListItem disablePadding sx={{ mb: 1 }}>
               <ListItemButton 
                 onClick={() => handleNavigation('/dashboard')}
                 sx={{ 
                   borderRadius: 2,
-                  py: 1.5,
+                  py: 1.75,
                   '&:hover': {
                     bgcolor: 'rgba(99, 102, 241, 0.08)',
                   },
@@ -188,18 +209,18 @@ export default function Layout() {
                 </ListItemIcon>
                 <ListItemText 
                   primary={isAuthenticated ? "Dashboard" : "Home"} 
-                  primaryTypographyProps={{ fontWeight: 600, color: '#334155', fontSize: '0.9375rem' }}
+                  primaryTypographyProps={{ fontWeight: 600, color: '#000000', fontSize: '0.9375rem' }}
                 />
               </ListItemButton>
             </ListItem>
             
             {/* Class & Teacher Routine - Always visible for all users */}
-            <ListItem disablePadding sx={{ mb: 0.5 }}>
+            <ListItem disablePadding sx={{ mb: 1 }}>
               <ListItemButton 
                 onClick={() => handleNavigation('/dashboard/class-routine')}
                 sx={{ 
                   borderRadius: 2,
-                  py: 1.5,
+                  py: 1.75,
                   '&:hover': {
                     bgcolor: 'rgba(99, 102, 241, 0.08)',
                   },
@@ -210,17 +231,17 @@ export default function Layout() {
                 </ListItemIcon>
                 <ListItemText 
                   primary="Class Routine" 
-                  primaryTypographyProps={{ fontWeight: 500, color: '#334155', fontSize: '0.9375rem' }}
+                  primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
                 />
               </ListItemButton>
             </ListItem>
             
-            <ListItem disablePadding sx={{ mb: 0.5 }}>
+            <ListItem disablePadding sx={{ mb: 1 }}>
               <ListItemButton 
                 onClick={() => handleNavigation('/dashboard/teacher-routine')}
                 sx={{ 
                   borderRadius: 2,
-                  py: 1.5,
+                  py: 1.75,
                   '&:hover': {
                     bgcolor: 'rgba(99, 102, 241, 0.08)',
                   },
@@ -231,17 +252,38 @@ export default function Layout() {
                 </ListItemIcon>
                 <ListItemText 
                   primary={isAuthenticated ? "My Routine" : "Teacher Routine"} 
-                  primaryTypographyProps={{ fontWeight: 500, color: '#334155', fontSize: '0.9375rem' }}
+                  primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
                 />
               </ListItemButton>
             </ListItem>
             
-            <ListItem disablePadding sx={{ mb: 0.5 }}>
+            <ListItem disablePadding sx={{ mb: 1 }}>
+              <ListItemButton 
+                onClick={() => handleNavigation('/dashboard/lab-schedule')}
+                sx={{ 
+                  borderRadius: 2,
+                  py: 1.75,
+                  '&:hover': {
+                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ color: '#3b82f6', minWidth: 40 }}>
+                  <BeakerIcon />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Lab Schedule" 
+                  primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
+                />
+              </ListItemButton>
+            </ListItem>
+            
+            <ListItem disablePadding sx={{ mb: 1 }}>
               <ListItemButton 
                 onClick={() => handleNavigation('/dashboard/calendar')}
                 sx={{ 
                   borderRadius: 2,
-                  py: 1.5,
+                  py: 1.75,
                   '&:hover': {
                     bgcolor: 'rgba(99, 102, 241, 0.08)',
                   },
@@ -252,7 +294,7 @@ export default function Layout() {
                 </ListItemIcon>
                 <ListItemText 
                   primary="Academic Calendar" 
-                  primaryTypographyProps={{ fontWeight: 500, color: '#334155', fontSize: '0.9375rem' }}
+                  primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
                 />
               </ListItemButton>
             </ListItem>
@@ -263,11 +305,11 @@ export default function Layout() {
             {isAuthenticated && isAdmin() && menuSections.map((section) => (
               <Box key={section.title} sx={{ mb: 1 }}>
                 <ListItemButton 
-                  onClick={() => handleSectionToggle(section.title)}
+                  onClick={() => (sidebarVisible ? handleSectionToggle(section.title) : setSidebarVisible(true))}
                   sx={{ 
                     borderRadius: 2,
                     bgcolor: '#f8fafc',
-                    mb: 0.5,
+                    mb: 1,
                     py: 1,
                     '&:hover': {
                       bgcolor: '#f1f5f9',
@@ -277,9 +319,9 @@ export default function Layout() {
                   <ListItemIcon sx={{ color: '#64748b', minWidth: 40 }}>{section.icon}</ListItemIcon>
                   <ListItemText 
                     primary={section.title} 
-                    primaryTypographyProps={{ fontWeight: 600, fontSize: '0.8125rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    primaryTypographyProps={{ fontWeight: 600, fontSize: '0.9375rem', color: '#000000', textTransform: 'uppercase', letterSpacing: '0.05em' }}
                   />
-                  {openSections[section.title] ? <ExpandLess sx={{ color: '#64748b' }} /> : <ExpandMore sx={{ color: '#64748b' }} />}
+                  {openSections[section.title] ? <ExpandLess className="sidebar-chevron" style={{ width: 18, height: 18, color: '#64748b' }} /> : <ExpandMore className="sidebar-chevron" style={{ width: 18, height: 18, color: '#64748b' }} />}
                 </ListItemButton>
                 
                 <Collapse in={openSections[section.title]} timeout="auto" unmountOnExit>
@@ -303,7 +345,7 @@ export default function Layout() {
                         </ListItemIcon>
                         <ListItemText 
                           primary={item.text} 
-                          primaryTypographyProps={{ fontSize: '0.875rem', color: '#475569', fontWeight: 500 }}
+                          primaryTypographyProps={{ fontSize: '0.9375rem', color: '#000000', fontWeight: 500 }}
                         />
                       </ListItemButton>
                     ))}
@@ -317,12 +359,12 @@ export default function Layout() {
             {/* Load Report & Finance - Admin only */}
             {isAuthenticated && isAdmin() && (
               <>
-                <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItem disablePadding sx={{ mb: 1 }}>
                   <ListItemButton 
                     onClick={() => handleNavigation('/dashboard/schedules')}
                     sx={{ 
                       borderRadius: 2,
-                      py: 1.5,
+                      py: 1.75,
                       '&:hover': {
                         bgcolor: 'rgba(99, 102, 241, 0.08)',
                       },
@@ -333,72 +375,72 @@ export default function Layout() {
                     </ListItemIcon>
                     <ListItemText 
                       primary="Load Report" 
-                      primaryTypographyProps={{ fontWeight: 500, color: '#334155', fontSize: '0.9375rem' }}
+                      primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
                     />
                   </ListItemButton>
                 </ListItem>
                 
-                <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItem disablePadding sx={{ mb: 1 }}>
                   <ListItemButton 
                     onClick={() => handleNavigation('/dashboard/finance')}
                     sx={{ 
                       borderRadius: 2,
-                      py: 1.5,
+                      py: 1.75,
                       '&:hover': {
                         bgcolor: 'rgba(16, 185, 129, 0.08)',
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#10b981', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
                       <FinanceIcon />
                     </ListItemIcon>
                     <ListItemText 
                       primary="Finance" 
-                      primaryTypographyProps={{ fontWeight: 500, color: '#10b981', fontSize: '0.9375rem' }}
+                      primaryTypographyProps={{ fontWeight: 500, color: '#000000', fontSize: '0.9375rem' }}
                     />
                   </ListItemButton>
                 </ListItem>
                 
                 <Divider sx={{ my: 2, borderColor: '#e2e8f0' }} />
                 
-                <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItem disablePadding sx={{ mb: 1 }}>
                   <ListItemButton 
                     onClick={() => handleNavigation('/dashboard/users')}
                     sx={{ 
                       borderRadius: 2,
-                      py: 1.5,
+                      py: 1.75,
                       '&:hover': {
                         bgcolor: 'rgba(245, 158, 11, 0.08)',
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#d97706', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
                       <ManageAccounts />
                     </ListItemIcon>
                     <ListItemText 
                       primary="User Management" 
-                      primaryTypographyProps={{ fontWeight: 600, color: '#d97706', fontSize: '0.9375rem' }}
+                      primaryTypographyProps={{ fontWeight: 600, color: '#000000', fontSize: '0.9375rem' }}
                     />
                   </ListItemButton>
                 </ListItem>
 
-                <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItem disablePadding sx={{ mb: 1 }}>
                   <ListItemButton 
                     onClick={() => handleNavigation('/dashboard/broadcast')}
                     sx={{ 
                       borderRadius: 2,
-                      py: 1.5,
+                      py: 1.75,
                       '&:hover': {
                         bgcolor: 'rgba(99, 102, 241, 0.08)',
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#6366f1', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
                       <BroadcastIcon />
                     </ListItemIcon>
                     <ListItemText 
                       primary="Send Notice" 
-                      primaryTypographyProps={{ fontWeight: 600, color: '#6366f1', fontSize: '0.9375rem' }}
+                      primaryTypographyProps={{ fontWeight: 600, color: '#000000', fontSize: '0.9375rem' }}
                     />
                   </ListItemButton>
                 </ListItem>
@@ -415,7 +457,7 @@ export default function Layout() {
                 onClick={() => handleNavigation('/login')}
                 sx={{ 
                   borderRadius: 2,
-                  py: 1.5,
+                  py: 1.75,
                   bgcolor: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
                   background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
                   '&:hover': {
@@ -445,8 +487,8 @@ export default function Layout() {
         position="fixed"
         elevation={0}
         sx={{
-          width: { sm: sidebarVisible ? `calc(100% - ${drawerWidth}px)` : '100%' },
-          ml: { sm: sidebarVisible ? `${drawerWidth}px` : 0 },
+          width: { sm: sidebarVisible ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedWidth}px)` },
+          ml: { sm: sidebarVisible ? `${drawerWidth}px` : `${collapsedWidth}px` },
           transition: 'width 0.3s, margin 0.3s',
           background: 'rgba(255, 255, 255, 0.8)',
           backdropFilter: 'blur(12px)',
@@ -471,7 +513,7 @@ export default function Layout() {
               },
             }}
           >
-            <MenuIcon fontSize="small" />
+            <MenuIcon style={{ width: 20, height: 20 }} />
           </IconButton>
           <IconButton
             size="small"
@@ -489,7 +531,7 @@ export default function Layout() {
               },
             }}
           >
-            <MenuIcon fontSize="small" />
+            <MenuIcon style={{ width: 20, height: 20 }} />
           </IconButton>
           
           {/* KEC Logo */}
@@ -559,21 +601,21 @@ export default function Layout() {
                   <Divider />
                   <MenuItem onClick={() => { handleClose(); navigate('/dashboard/change-password'); }}>
                     <ListItemIcon>
-                      <LockIcon fontSize="small" />
+                      <LockIcon />
                     </ListItemIcon>
                     Change Password
                   </MenuItem>
                   {user?.role === 'admin' && (
                   <MenuItem onClick={() => { handleClose(); navigate('/dashboard/users'); }}>
                     <ListItemIcon>
-                      <ManageAccounts fontSize="small" />
+                      <ManageAccounts />
                     </ListItemIcon>
                     User Management
                   </MenuItem>
                   )}
                   <MenuItem onClick={handleLogout} sx={{ color: '#ef4444' }}>
                     <ListItemIcon>
-                      <Logout fontSize="small" sx={{ color: '#ef4444' }} />
+                      <Logout style={{ color: '#ef4444' }} />
                     </ListItemIcon>
                     Logout
                   </MenuItem>
@@ -601,7 +643,7 @@ export default function Layout() {
       </AppBar>
       <Box
         component="nav"
-        sx={{ width: { sm: sidebarVisible ? drawerWidth : 0 }, flexShrink: { sm: 0 }, transition: 'width 0.3s' }}
+        sx={{ width: { sm: sidebarVisible ? drawerWidth : collapsedWidth }, flexShrink: { sm: 0 }, transition: 'width 0.3s' }}
       >
         <Drawer
           variant="temporary"
@@ -620,8 +662,8 @@ export default function Layout() {
         <Drawer
           variant="permanent"
           sx={{
-            display: { xs: 'none', sm: sidebarVisible ? 'block' : 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
+            display: { xs: 'none', sm: 'block' },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: sidebarVisible ? drawerWidth : collapsedWidth, transition: 'width 0.3s' },
           }}
           open
         >
@@ -633,7 +675,7 @@ export default function Layout() {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: { sm: sidebarVisible ? `calc(100% - ${drawerWidth}px)` : '100%' },
+          width: { sm: sidebarVisible ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedWidth}px)` },
           transition: 'width 0.3s',
           background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
           minHeight: '100vh',

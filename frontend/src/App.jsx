@@ -27,6 +27,7 @@ const Rooms = lazy(() => import('./pages/Rooms'))
 const Schedules = lazy(() => import('./pages/Schedules'))
 const ClassRoutine = lazy(() => import('./pages/ClassRoutine'))
 const TeacherRoutine = lazy(() => import('./pages/TeacherRoutine'))
+const LabSchedule = lazy(() => import('./pages/LabSchedule'))
 const Finance = lazy(() => import('./pages/Finance'))
 const UserManagement = lazy(() => import('./pages/UserManagement'))
 const AcademicCalendar = lazy(() => import('./pages/AcademicCalendar'))
@@ -62,6 +63,7 @@ function App() {
               <Route index element={<Dashboard />} />
               <Route path="class-routine" element={<ClassRoutine />} />
               <Route path="teacher-routine" element={<TeacherRoutine />} />
+              <Route path="lab-schedule" element={<LabSchedule />} />
               <Route path="calendar" element={<AcademicCalendar />} />
               <Route path="change-password" element={<ChangePassword />} />
               

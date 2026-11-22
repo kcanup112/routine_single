@@ -101,3 +101,72 @@ body {
   outline: 2px solid #6366f1;
   outline-offset: 2px;
 }
+
+/* Heroicons are raw SVGs with no intrinsic size (MUI only auto-sizes .MuiSvgIcon-root),
+   so constrain them in the MUI slots they live in. :not(.MuiSvgIcon-root) keeps
+   MUI's own icons untouched. */
+.MuiListItemIcon-root svg:not(.MuiSvgIcon-root),
+.MuiIconButton-root svg:not(.MuiSvgIcon-root),
+.MuiButton-startIcon svg:not(.MuiSvgIcon-root),
+.MuiButton-endIcon svg:not(.MuiSvgIcon-root) {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Bricolage Grotesque — local font, weights served from public/Bricolage_Grotesque/static */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Sidebar menu text uses Bricolage Grotesque. MUI Typography sets an explicit
+   font-family per variant, so a scoped descendant rule (higher specificity)
+   is required to override it inside the drawer only. */
+.MuiDrawer-paper .MuiList-root,
+.MuiDrawer-paper .MuiList-root * {
+  font-family: 'Bricolage Grotesque', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Collapsed sidebar = icon-only rail (72px). Text, chevrons and nested
+   sections are hidden and icons are centered. Scoped to sm+ so the mobile
+   temporary drawer always shows the full menu. */
+@media (min-width: 600px) {
+  .sidebar-collapsed .sidebar-toolbar {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .sidebar-collapsed .sidebar-brand-text,
+  .sidebar-collapsed .sidebar-chevron,
+  .sidebar-collapsed .MuiListItemText-root,
+  .sidebar-collapsed .MuiCollapse-root {
+    display: none;
+  }
+  .sidebar-collapsed .MuiListItemButton-root {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .sidebar-collapsed .MuiListItemIcon-root {
+    min-width: 0;
+    margin-right: 0;
+  }
+}
