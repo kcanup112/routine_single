@@ -114,30 +114,7 @@ body {
   flex-shrink: 0;
 }
 
-/* Bricolage Grotesque — local font, weights served from public/Bricolage_Grotesque/static */
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-Medium.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  src: url('/Bricolage_Grotesque/static/BricolageGrotesque-SemiBold.ttf') format('truetype');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Sidebar menu text uses Bricolage Grotesque. MUI Typography sets an explicit
+/* Sidebar menu text uses Bricolage Grotesque (loaded via @fontsource in main.jsx). MUI Typography sets an explicit
    font-family per variant, so a scoped descendant rule (higher specificity)
    is required to override it inside the drawer only. */
 .MuiDrawer-paper .MuiList-root,

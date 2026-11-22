@@ -1,6 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+// Bricolage Grotesque (sidebar) via @fontsource — weights used by index.css
+import '@fontsource/bricolage-grotesque/400.css'
+import '@fontsource/bricolage-grotesque/500.css'
+import '@fontsource/bricolage-grotesque/600.css'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
