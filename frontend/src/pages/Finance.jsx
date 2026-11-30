@@ -239,13 +239,11 @@ const Finance = () => {
         mb: 3, 
         p: 3, 
         borderRadius: 3,
-        background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(203, 213, 225, 0.55) 100%)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        border: '1px solid rgba(148, 163, 184, 0.35)',
-        boxShadow: '0 8px 32px rgba(15, 23, 42, 0.08)',
+        background: '#ffffff',
+        border: '1px solid #e8edf2',
+        boxShadow: 'none',
       }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, color: '#1e293b' }}>
+        <Typography variant="h4" sx={{ fontWeight: 600, mb: 1, color: '#1e293b' }}>
           Finance Management
         </Typography>
         <Typography variant="body1" sx={{ color: '#475569' }}>
@@ -264,32 +262,30 @@ const Finance = () => {
               fontSize: '0.95rem',
             },
             '& .Mui-selected': {
-              color: '#667eea',
+              color: '#2d6a6f',
             },
           }}
           TabIndicatorProps={{
             style: {
-              background: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+              background: '#2d6a6f',
               height: 3,
             }
           }}
         >
-          <Tab label="⚙️ Settings" />
+          <Tab label="Settings" />
           <Tab label="Effective Load" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Box sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(203, 213, 225, 0.55) 100%)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-            border: '1px solid rgba(148, 163, 184, 0.35)',
-            boxShadow: '0 8px 32px rgba(15, 23, 42, 0.06)',
+            background: '#ffffff',
+            border: '1px solid #e8edf2',
+            boxShadow: 'none',
             borderRadius: 2,
             mb: 3,
           }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1e293b', mb: 1 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, color: '#1e293b', mb: 1 }}>
               Position Payment Rates
             </Typography>
             <Typography variant="body2" sx={{ color: '#475569' }}>
@@ -302,19 +298,18 @@ const Finance = () => {
             elevation={2}
             sx={{ 
               mt: 3,
-              border: '2px solid #e0e7ff',
+              border: '1px solid #e2e8f0',
               borderRadius: 2,
             }}
           >
             <Table>
               <TableHead>
                 <TableRow sx={{ 
-                  background: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
-                }}>
-                  <TableCell sx={{ color: '#111111', fontWeight: 700, fontSize: '0.95rem' }}>
+                  background: 'transparent',                }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, fontSize: '0.875rem' }}>
                     Position
                   </TableCell>
-                  <TableCell sx={{ color: '#111111', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, fontSize: '0.875rem' }}>
                     Rate (NPR per period)
                   </TableCell>
                 </TableRow>
@@ -326,12 +321,12 @@ const Finance = () => {
                     hover
                     sx={{
                       '&:hover': {
-                        bgcolor: 'rgba(102, 126, 234, 0.05)',
+                        bgcolor: 'rgba(45, 106, 111, 0.04)',
                       },
                     }}
                   >
                     <TableCell>
-                      <Typography variant="body1" fontWeight={600} color="#667eea">
+                      <Typography variant="body1" fontWeight={600} color="#2d6a6f">
                         {item.position}
                       </Typography>
                     </TableCell>
@@ -360,17 +355,7 @@ const Finance = () => {
               onClick={handleSaveRates}
               size="large"
               sx={{
-                background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
-                color: 'white',
-                px: 3,
-                py: 1.5,
-                fontWeight: 600,
-                boxShadow: '0 3px 5px 2px rgba(102, 126, 234, .3)',
-                '&:hover': {
-                  background: 'linear-gradient(45deg, #764ba2 30%, #667eea 90%)',
-                  boxShadow: '0 4px 8px 3px rgba(102, 126, 234, .4)',
-                },
-              }}
+                              }}
             >
               Save Rates
             </Button>
@@ -380,14 +365,14 @@ const Finance = () => {
         <TabPanel value={tabValue} index={1}>
           <Box sx={{ 
             p: 3,
-            background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+            background: '#f8fafc',
             borderRadius: 2,
             mb: 3,
           }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#000000', mb: 1 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, color: '#1a2332', mb: 1 }}>
               Teacher Effective Load
             </Typography>
-            <Typography variant="body2" sx={{ color: '#000000' }}>
+            <Typography variant="body2" sx={{ color: '#475569' }}>
               Set the effective load and position for each teacher. This automatically syncs with the Teachers list.
             </Typography>
           </Box>
@@ -404,28 +389,23 @@ const Finance = () => {
                 '& .MuiToggleButton-root': {
                   fontWeight: 600,
                   '&.Mui-selected': {
-                    background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
-                    color: 'white',
-                    '&:hover': {
-                      background: 'linear-gradient(45deg, #764ba2 30%, #667eea 90%)',
-                    },
-                  },
+                                      },
                 },
               }}
             >
               <ToggleButton value="all" aria-label="all teachers">
-                👥 All Teachers
+                All Teachers
               </ToggleButton>
               <ToggleButton value="full-time" aria-label="full time">
-                ⏰ Full Time
+                Full Time
               </ToggleButton>
               <ToggleButton value="part-time" aria-label="part time">
-                🕐 Part Time
+                Part Time
               </ToggleButton>
             </ToggleButtonGroup>
             <Typography variant="body2" sx={{ 
               fontWeight: 600,
-              color: '#667eea',
+              color: '#2d6a6f',
               bgcolor: '#f3f4f6',
               px: 2,
               py: 1,
@@ -440,22 +420,21 @@ const Finance = () => {
             elevation={2}
             sx={{ 
               mt: 3,
-              border: '2px solid #e0e7ff',
+              border: '1px solid #e2e8f0',
               borderRadius: 2,
             }}
           >
             <Table>
               <TableHead>
                 <TableRow sx={{ 
-                  background: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
-                }}>
-                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
+                  background: 'transparent',                }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, fontSize: '0.875rem' }}>
                     Teacher
                   </TableCell>
-                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, fontSize: '0.875rem' }}>
                     Position
                   </TableCell>
-                  <TableCell sx={{ color: '#000000', fontWeight: 700, fontSize: '0.95rem' }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, fontSize: '0.875rem' }}>
                     Effective Load
                   </TableCell>
                 </TableRow>
@@ -467,7 +446,7 @@ const Finance = () => {
                     hover
                     sx={{
                       '&:hover': {
-                        bgcolor: 'rgba(102, 126, 234, 0.05)',
+                        bgcolor: 'rgba(45, 106, 111, 0.04)',
                       },
                     }}
                   >
@@ -518,17 +497,7 @@ const Finance = () => {
               onClick={handleSaveLoads}
               size="large"
               sx={{
-                background: 'linear-gradient(45deg, #43e97b 30%, #38f9d7 90%)',
-                color: 'white',
-                px: 3,
-                py: 1.5,
-                fontWeight: 600,
-                boxShadow: '0 3px 5px 2px rgba(67, 233, 123, .3)',
-                '&:hover': {
-                  background: 'linear-gradient(45deg, #38f9d7 30%, #43e97b 90%)',
-                  boxShadow: '0 4px 8px 3px rgba(67, 233, 123, .4)',
-                },
-              }}
+                              }}
             >
               Save Effective Loads
             </Button>

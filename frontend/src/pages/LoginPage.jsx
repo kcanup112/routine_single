@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -30,8 +30,8 @@ function PillInput({ label, type = 'text', value, onChange, autoFocus, autoCompl
           px: '22px',
           border: 'none',
           outline: 'none',
-          borderRadius: '50px',
-          bgcolor: '#f0ede8',
+          borderRadius: '14px',
+          bgcolor: '#f5f7fa',
           fontSize: '0.95rem',
           color: '#333',
           fontFamily: 'inherit',
@@ -39,7 +39,7 @@ function PillInput({ label, type = 'text', value, onChange, autoFocus, autoCompl
           pr: endAdornment ? '52px' : '22px',
           transition: 'box-shadow 0.2s',
           '&:focus': {
-            boxShadow: '0 0 0 3px rgba(139,92,246,0.18)',
+            boxShadow: '0 0 0 3px rgba(45, 106, 111, 0.15)',
           },
           '&::placeholder': {
             color: '#9e9e9e',
@@ -87,7 +87,7 @@ export default function LoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(145deg, #fdf6f0 0%, #f3eeff 50%, #fce4f4 100%)',
+        background: '#f4f7fb',
       }}
     >
       <Box
@@ -97,17 +97,17 @@ export default function LoginPage() {
           width: '100%',
           maxWidth: 400,
           mx: 2,
-          bgcolor: 'rgba(255,255,255,0.82)',
-          backdropFilter: 'blur(18px)',
-          borderRadius: '28px',
+          bgcolor: '#ffffff',
+          border: '1px solid #e8edf2',
+          borderRadius: '16px',
           p: { xs: '32px 24px', sm: '40px 36px' },
-          boxShadow: '0 20px 60px rgba(0,0,0,0.08)',
+          boxShadow: '0 12px 32px -16px rgba(15, 23, 42, 0.12)',
         }}
       >
         {/* Title */}
         <Typography
           variant="h4"
-          fontWeight={800}
+          fontWeight={700}
           textAlign="center"
           sx={{ mb: 3.5, color: '#1a1a2e', letterSpacing: '-0.02em' }}
         >
@@ -140,14 +140,14 @@ export default function LoginPage() {
               px: '22px',
               border: 'none',
               outline: 'none',
-              borderRadius: '50px',
-              bgcolor: '#f0ede8',
+              borderRadius: '14px',
+              bgcolor: '#f5f7fa',
               fontSize: '0.95rem',
               color: '#333',
               fontFamily: 'inherit',
               boxSizing: 'border-box',
               transition: 'box-shadow 0.2s',
-              '&:focus': { boxShadow: '0 0 0 3px rgba(139,92,246,0.18)' },
+              '&:focus': { boxShadow: '0 0 0 3px rgba(45, 106, 111, 0.15)' },
               '&::placeholder': { color: '#9e9e9e' },
             }}
           />
@@ -170,14 +170,14 @@ export default function LoginPage() {
               pr: '52px',
               border: 'none',
               outline: 'none',
-              borderRadius: '50px',
-              bgcolor: '#f0ede8',
+              borderRadius: '14px',
+              bgcolor: '#f5f7fa',
               fontSize: '0.95rem',
               color: '#333',
               fontFamily: 'inherit',
               boxSizing: 'border-box',
               transition: 'box-shadow 0.2s',
-              '&:focus': { boxShadow: '0 0 0 3px rgba(139,92,246,0.18)' },
+              '&:focus': { boxShadow: '0 0 0 3px rgba(45, 106, 111, 0.15)' },
               '&::placeholder': { color: '#9e9e9e' },
             }}
           />
@@ -201,7 +201,7 @@ export default function LoginPage() {
             component="span"
             variant="body2"
             sx={{
-              color: '#7c6af7',
+              color: '#2d6a6f',
               cursor: 'pointer',
               fontWeight: 500,
               fontSize: '0.82rem',
@@ -219,19 +219,17 @@ export default function LoginPage() {
           disabled={loading}
           sx={{
             py: 1.6,
-            borderRadius: '50px',
-            background: 'linear-gradient(90deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%)',
+            borderRadius: '14px',
+            background: '#1e3a6e',
             color: 'white',
             fontWeight: 700,
             fontSize: '1rem',
             textTransform: 'none',
-            boxShadow: '0 6px 24px rgba(167,139,250,0.35)',
+            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.25)',
             border: 'none',
-            transition: 'opacity 0.2s, transform 0.2s',
+            transition: 'background-color 0.15s ease',
             '&:hover': {
-              opacity: 0.92,
-              transform: 'translateY(-1px)',
-              background: 'linear-gradient(90deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%)',
+                background: '#16305c',
             },
             '&:disabled': {
               background: '#e2e8f0',

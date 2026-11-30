@@ -56,7 +56,7 @@ export default function LandingPage() {
           sx={{
             position: 'absolute',
             inset: 0,
-            background: 'linear-gradient(to bottom, rgba(10,20,50,0.72) 0%, rgba(10,30,60,0.82) 100%)',
+            background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.5) 0%, rgba(15, 23, 42, 0.66) 100%)',
           }}
         />
 
@@ -72,34 +72,18 @@ export default function LandingPage() {
               height: { xs: 100, md: 130 },
               borderRadius: '50%',
               mb: 3,
-              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-              border: '3px solid rgba(255,255,255,0.25)',
+              boxShadow: '0 4px 16px rgba(15, 23, 42, 0.35)',
+              border: '2px solid rgba(255,255,255,0.3)',
             }}
           />
 
           <Typography
-            variant="overline"
-            sx={{
-              color: '#f59e0b',
-              letterSpacing: 4,
-              fontWeight: 700,
-              fontSize: { xs: '0.65rem', md: '0.8rem' },
-              display: 'block',
-              mb: 1,
-            }}
-          >
-            Kathmandu, Nepal &nbsp;·&nbsp; Est. 1998
-          </Typography>
-
-          <Typography
             variant="h3"
-            fontWeight={800}
             sx={{
               color: 'white',
-              fontSize: { xs: '1.8rem', md: '2.8rem' },
+              fontSize: { xs: '1.8rem', md: '2.4rem' },
               lineHeight: 1.2,
               mb: 1,
-              textShadow: '0 2px 12px rgba(0,0,0,0.5)',
             }}
           >
             Kantipur Engineering College
@@ -109,7 +93,7 @@ export default function LandingPage() {
           <Box
             sx={{
               width: 60,
-              height: 3,
+              height: 2,
               bgcolor: '#f59e0b',
               borderRadius: 2,
               mx: 'auto',
@@ -130,27 +114,36 @@ export default function LandingPage() {
             Routine Management System
           </Typography>
 
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'rgba(255,255,255,0.65)',
+              letterSpacing: 1,
+              mb: 4,
+            }}
+          >
+            Kathmandu, Nepal &nbsp;·&nbsp; Est. 1998
+          </Typography>
+
           <Button
             variant="contained"
             size="large"
             startIcon={<LoginIcon />}
             onClick={() => navigate('/login')}
             sx={{
-              background: 'linear-gradient(90deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%)',
+              background: '#1e3a6e',
               color: 'white',
-              fontWeight: 700,
+              fontWeight: 600,
               px: 5,
               py: 1.5,
               fontSize: '1rem',
-              borderRadius: '50px',
-              boxShadow: '0 6px 24px rgba(167,139,250,0.35)',
+              borderRadius: '10px',
+              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.25)',
               textTransform: 'none',
-              transition: 'opacity 0.2s, transform 0.2s',
+              transition: 'background-color 0.15s ease',
               '&:hover': {
-                opacity: 0.92,
-                transform: 'translateY(-1px)',
-                background: 'linear-gradient(90deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%)',
-                boxShadow: '0 8px 28px rgba(167,139,250,0.45)',
+                background: '#16305c',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.25)',
               },
             }}
           >
@@ -169,12 +162,7 @@ export default function LandingPage() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 0.5,
-            opacity: 0.6,
-            animation: 'bounce 2s infinite',
-            '@keyframes bounce': {
-              '0%, 100%': { transform: 'translateX(-50%) translateY(0)' },
-              '50%': { transform: 'translateX(-50%) translateY(8px)' },
-            },
+            opacity: 0.5,
           }}
         >
           <Typography variant="caption" sx={{ color: 'white', letterSpacing: 2 }}>
@@ -216,8 +204,6 @@ export default function LandingPage() {
                   border: '1px solid',
                   borderColor: 'grey.200',
                   borderRadius: 3,
-                  transition: 'box-shadow 0.2s',
-                  '&:hover': { boxShadow: '0 8px 24px rgba(0,0,0,0.08)' },
                 }}
               >
                 <Box sx={{ color: '#f59e0b', mb: 2 }}>{f.icon}</Box>

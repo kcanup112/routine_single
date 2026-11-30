@@ -172,9 +172,8 @@ export default function Layout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+            background: '#2d6a6f',
             color: '#ffffff',
-            boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
             flexShrink: 0,
           }}>
             <CalendarDaysIcon style={{ width: 22, height: 22 }} />
@@ -200,11 +199,11 @@ export default function Layout() {
                   borderRadius: 2,
                   py: 1.75,
                   '&:hover': {
-                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                    bgcolor: 'rgba(45, 106, 111, 0.07)',
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#6366f1', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#2d6a6f', minWidth: 40 }}>
                   <DashboardIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -222,7 +221,7 @@ export default function Layout() {
                   borderRadius: 2,
                   py: 1.75,
                   '&:hover': {
-                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                    bgcolor: 'rgba(45, 106, 111, 0.07)',
                   },
                 }}
               >
@@ -243,7 +242,7 @@ export default function Layout() {
                   borderRadius: 2,
                   py: 1.75,
                   '&:hover': {
-                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                    bgcolor: 'rgba(45, 106, 111, 0.07)',
                   },
                 }}
               >
@@ -264,7 +263,7 @@ export default function Layout() {
                   borderRadius: 2,
                   py: 1.75,
                   '&:hover': {
-                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                    bgcolor: 'rgba(45, 106, 111, 0.07)',
                   },
                 }}
               >
@@ -285,7 +284,7 @@ export default function Layout() {
                   borderRadius: 2,
                   py: 1.75,
                   '&:hover': {
-                    bgcolor: 'rgba(99, 102, 241, 0.08)',
+                    bgcolor: 'rgba(45, 106, 111, 0.07)',
                   },
                 }}
               >
@@ -335,7 +334,7 @@ export default function Layout() {
                           borderRadius: 2,
                           mx: 1,
                           '&:hover': {
-                            bgcolor: 'rgba(99, 102, 241, 0.08)',
+                            bgcolor: 'rgba(45, 106, 111, 0.07)',
                           },
                         }}
                         onClick={() => handleNavigation(item.path)}
@@ -366,7 +365,7 @@ export default function Layout() {
                       borderRadius: 2,
                       py: 1.75,
                       '&:hover': {
-                        bgcolor: 'rgba(99, 102, 241, 0.08)',
+                        bgcolor: 'rgba(45, 106, 111, 0.07)',
                       },
                     }}
                   >
@@ -431,7 +430,7 @@ export default function Layout() {
                       borderRadius: 2,
                       py: 1.75,
                       '&:hover': {
-                        bgcolor: 'rgba(99, 102, 241, 0.08)',
+                        bgcolor: 'rgba(45, 106, 111, 0.07)',
                       },
                     }}
                   >
@@ -458,10 +457,9 @@ export default function Layout() {
                 sx={{ 
                   borderRadius: 2,
                   py: 1.75,
-                  bgcolor: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-                  background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                  background: '#2d6a6f',
                   '&:hover': {
-                    background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                    background: '#235558',
                   },
                 }}
               >
@@ -509,7 +507,7 @@ export default function Layout() {
               bgcolor: '#f1f5f9',
               '&:hover': {
                 bgcolor: '#e2e8f0',
-                color: '#6366f1',
+                color: '#2d6a6f',
               },
             }}
           >
@@ -578,7 +576,7 @@ export default function Layout() {
                   sx={{
                     bgcolor: '#f1f5f9',
                     color: '#64748b',
-                    '&:hover': { bgcolor: '#e2e8f0', color: '#6366f1' },
+                    '&:hover': { bgcolor: '#e2e8f0', color: '#2d6a6f' },
                   }}
                 >
                   <AccountCircle />
@@ -627,13 +625,6 @@ export default function Layout() {
                 variant="contained"
                 startIcon={<LoginIcon />}
                 onClick={() => navigate('/login')}
-                sx={{
-                  background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-                  fontWeight: 600,
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-                  },
-                }}
               >
                 Login
               </Button>
@@ -677,7 +668,7 @@ export default function Layout() {
           p: 3,
           width: { sm: sidebarVisible ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedWidth}px)` },
           transition: 'width 0.3s',
-          background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+          background: '#f4f7fb',
           minHeight: '100vh',
         }}
       >

@@ -1683,8 +1683,11 @@ export default function ClassRoutine() {
         })
         wsData.push(headerRow)
 
+        // Cell merges for multi-period spans in this sheet's class rows
+        const dayMerges = []
+
         // Rows 2+: Each class from ALL classes
-        allClasses.forEach(classItem => {
+        allClasses.forEach((classItem, classIdx) => {
           const classRoutines = routinesByClass[classItem.id] || []
           
           // Build routine map for this class - store as arrays to handle multiple sessions
@@ -1701,9 +1704,10 @@ export default function ClassRoutine() {
           const classLabel = `${classItem.name}${classItem.section ? ' (' + classItem.section + ')' : ''}
 [${classItem.room_no || 'N/A'}]`
           const row = [classLabel]
+          const rowIndex = classIdx + 1 // Row 0 is the header row
           
           let skipCount = 0
-          periods.forEach((period) => {
+          periods.forEach((period, periodIdx) => {
             if (skipCount > 0) {
               skipCount--
               row.push('') // Empty cell for multi-period continuation
@@ -1714,6 +1718,7 @@ export default function ClassRoutine() {
             const cellDataArray = classRoutineMap[key] || []
             
             let cellContent = ''
+            let cellNumPeriods = 1
             
             if (cellDataArray.length === 0) {
               // Auto-display B for break-type periods
@@ -1723,16 +1728,22 @@ export default function ClassRoutine() {
             } else {
               // Process each session (could be multiple lab sessions)
               cellDataArray.forEach((cellData, sessionIndex) => {
-                if (sessionIndex > 0) {
+                if (sessionIndex > 0 && cellContent !== '') {
                   cellContent += '\n--------------------\n'
                 }
+                
+                // Raw API entries keep the BREAK/LC marker in `group`
+                // (subject_id is null for those), unlike the per-class grid data
+                const marker = (cellData.subject_id === null && (cellData.group === 'BREAK' || cellData.group === 'LC'))
+                  ? cellData.group
+                  : cellData.subject_id
                 
                 if (cellData.isContinuation) {
                   // Skip continuation cells
                   return
-                } else if (cellData.subject_id === 'BREAK') {
+                } else if (marker === 'BREAK') {
                   cellContent += 'B'
-                } else if (cellData.subject_id === 'LC') {
+                } else if (marker === 'LC') {
                   cellContent += 'LC'
                 } else if (cellData.lab_subjects && cellData.lab_subjects.length > 0) {
                   // Multi-subject lab
@@ -1794,14 +1805,20 @@ export default function ClassRoutine() {
                   }
                 }
                 
-                // Handle multi-period spanning for the first session only
-                if (sessionIndex === 0 && cellData.num_periods > 1) {
-                  skipCount = cellData.num_periods - 1
-                }
+                cellNumPeriods = Math.max(cellNumPeriods, cellData.num_periods || 1)
               })
             }
             
             row.push(cellContent)
+            
+            // Multi-period entries: leave continuation slots empty and merge the
+            // span in Excel so the block visually covers all of its time slots
+            if (cellNumPeriods > 1 && cellContent !== '') {
+              skipCount = cellNumPeriods - 1
+              const startCol = periodIdx + 1 // Column 0 holds the class label
+              const endCol = Math.min(startCol + cellNumPeriods - 1, periods.length)
+              dayMerges.push({ s: { r: rowIndex, c: startCol }, e: { r: rowIndex, c: endCol } })
+            }
           })
           
           wsData.push(row)
@@ -1835,6 +1852,11 @@ export default function ClassRoutine() {
         })
         
         ws['!rows'] = rowHeights
+
+        // Merge multi-period spans so blocks visually cover all their time slots
+        if (dayMerges.length > 0) {
+          ws['!merges'] = dayMerges
+        }
 
         // Apply cell styling
         const range = XLSX.utils.decode_range(ws['!ref'])
