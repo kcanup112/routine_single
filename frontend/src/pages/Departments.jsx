@@ -15,7 +15,7 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, PersonAdd as PersonAddIcon } from '../components/icons'
 import { departmentService, teacherService } from '../services'
 
 export default function Departments() {

@@ -29,7 +29,7 @@ import {
   Search as SearchIcon,
   CloudUpload as CloudUploadIcon,
   Download as DownloadIcon,
-} from '@mui/icons-material'
+} from '../components/icons'
 import { teacherService, departmentService, teacherSubjectService } from '../services'
 
 export default function Teachers() {

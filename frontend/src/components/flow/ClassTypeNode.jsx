@@ -1,7 +1,6 @@
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography } from '@mui/material'
-import AutoStoriesIcon from '@mui/icons-material/AutoStories'
-import ScienceIcon from '@mui/icons-material/Science'
+import { AutoStoriesIcon, ScienceIcon } from '../icons'
 
 export default function ClassTypeNode({ data }) {
   const isPractical = data.classType === 'practical'

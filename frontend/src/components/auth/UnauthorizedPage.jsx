@@ -1,7 +1,7 @@
 import React from 'react';
 import { Container, Paper, Typography, Button, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { Lock } from '@mui/icons-material';
+import { Lock } from '../icons';
 
 export default function UnauthorizedPage() {
   const navigate = useNavigate();

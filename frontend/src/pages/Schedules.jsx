@@ -15,7 +15,7 @@ import {
   TextField,
   MenuItem,
 } from '@mui/material'
-import { Download as DownloadIcon, Refresh as RefreshIcon } from '@mui/icons-material'
+import { Download as DownloadIcon, Refresh as RefreshIcon } from '../components/icons'
 import * as XLSX from 'xlsx-js-style'
 import { classRoutineService, teacherService, departmentService } from '../services'
 import api from '../services/api'

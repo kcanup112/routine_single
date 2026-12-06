@@ -16,7 +16,7 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon, Refresh as RefreshIcon, CloudUpload as CloudUploadIcon, Download as DownloadIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon, Refresh as RefreshIcon, CloudUpload as CloudUploadIcon, Download as DownloadIcon } from '../components/icons'
 import { subjectService, departmentService } from '../services'
 
 export default function Subjects() {

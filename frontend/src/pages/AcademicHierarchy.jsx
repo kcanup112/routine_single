@@ -31,15 +31,7 @@ import {
   Button,
   Tooltip,
 } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import DeleteIcon from '@mui/icons-material/Delete'
-import PersonAddIcon from '@mui/icons-material/PersonAdd'
-import PersonRemoveIcon from '@mui/icons-material/PersonRemove'
-import SchoolIcon from '@mui/icons-material/School'
-import MenuBookIcon from '@mui/icons-material/MenuBook'
-import PersonIcon from '@mui/icons-material/Person'
-import GroupsIcon from '@mui/icons-material/Groups'
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh'
+import { AddIcon, DeleteIcon, PersonAddIcon, PersonRemoveIcon, SchoolIcon, MenuBookIcon, PersonIcon, GroupsIcon, AutoFixHighIcon } from '../components/icons'
 import { useAuth } from '../contexts/AuthContext'
 import { hierarchyService } from '../services/hierarchyService'
 import { semesterSubjectService, teacherSubjectService, semesterService, classService, subjectService, teacherService, classRoutineService } from '../services/index'

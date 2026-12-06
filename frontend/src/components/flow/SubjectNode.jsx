@@ -1,8 +1,7 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography, Chip } from '@mui/material'
-import MenuBookIcon from '@mui/icons-material/MenuBook'
-import ScienceIcon from '@mui/icons-material/Science'
+import { MenuBookIcon, ScienceIcon } from '../icons'
 
 export default memo(function SubjectNode({ data }) {
   const isLab = data.subject?.is_lab

@@ -13,7 +13,7 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '../components/icons'
 import { programmeService, departmentService } from '../services'
 
 export default function Programmes() {

@@ -15,15 +15,9 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Paper,
 } from '@mui/material'
-import CloseIcon from '@mui/icons-material/Close'
-import AddIcon from '@mui/icons-material/Add'
-import GroupsIcon from '@mui/icons-material/Groups'
-import ScienceIcon from '@mui/icons-material/Science'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import CopyAllIcon from '@mui/icons-material/CopyAll'
-import SearchIcon from '@mui/icons-material/Search'
+import { CloseIcon, AddIcon, GroupsIcon, ScienceIcon, WarningAmberIcon, CheckCircleIcon, CopyAllIcon, SearchIcon } from './icons'
 import { classSubjectService, teacherService } from '../services'
 
 const ROLE_LABEL = {
@@ -32,10 +26,12 @@ const ROLE_LABEL = {
   assist: 'lab assist',
 }
 
-const CELL_STYLES = {
-  theory: { color: '#1a2332', fontWeight: 600 },
-  lead: { color: '#2d6a6f', fontWeight: 700 },
-  assist: { color: '#b45309', fontWeight: 600 },
+// Role tone map: theory reads as neutral ink, lead as teal, assist as amber.
+// Carries the semantic distinction the old numbered columns used to.
+const ROLE_TONES = {
+  theory: { backgroundColor: '#f1f5f9', color: '#1a2332', fontWeight: 600 },
+  lead: { backgroundColor: '#2d6a6f14', color: '#2d6a6f', fontWeight: 700 },
+  assist: { backgroundColor: '#b4530914', color: '#b45309', fontWeight: 600 },
 }
 
 const groupByRole = (s) => ({
@@ -83,10 +79,6 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
       loadData()
     }
   }, [open, loadData])
-
-  // Column counts grow if any subject carries more than the minimum 3
-  const theoryCols = Math.max(3, ...subjects.map((s) => groupByRole(s).theory.length))
-  const assistCols = Math.max(3, ...subjects.map((s) => groupByRole(s).assist.length))
 
   const openPicker = (event, subject, role) => {
     event.stopPropagation()
@@ -217,7 +209,7 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
             <Typography variant="h6" sx={{ fontWeight: 700, color: '#1a2332', lineHeight: 1.2 }}>
               Teacher Planner — {classRow?.name}
             </Typography>
-            <Typography variant="body2" sx={{ color: '#8896a4' }}>
+            <Typography variant="body2" sx={{ color: '#64748b' }}>
               {classRow?.semester_name || 'Semester'} · {subjects.length} subject{subjects.length === 1 ? '' : 's'}
             </Typography>
           </Box>
@@ -243,7 +235,7 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
               </Menu>
             </>
           )}
-          <IconButton size="small" onClick={onClose} sx={{ color: '#8896a4', '&:hover': { backgroundColor: '#1a23320d' } }}>
+          <IconButton size="small" onClick={onClose} sx={{ color: '#64748b', '&:hover': { backgroundColor: '#1a23320d' } }}>
             <CloseIcon />
           </IconButton>
         </Box>
@@ -256,125 +248,69 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
       )}
 
       {!loading && (
-        <DialogContent dividers sx={{ p: 0, maxHeight: '75vh', overflow: 'auto' }}>
+        <DialogContent sx={{ p: 2, maxHeight: '70vh', overflow: 'auto', bgcolor: '#fbfcfd' }}>
           {subjects.length === 0 ? (
-            <Typography sx={{ p: 6, textAlign: 'center', color: '#8896a4' }}>
+            <Typography sx={{ py: 6, textAlign: 'center', color: '#64748b' }}>
               This semester has no subjects yet. Add them on the Semesters page first.
             </Typography>
           ) : (
-            <Box sx={{ overflowX: 'auto' }}>
-              <table sx={{ borderCollapse: 'collapse', width: '100%', minWidth: 760 }}>
-                <thead>
-                  <tr>
-                    <th rowSpan={2} sx={{ border: '1px solid #e8edf2', backgroundColor: '#f8fafc', py: 1.5, px: 2, textAlign: 'left', minWidth: 200 }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1a2332' }}>Subject</Typography>
-                    </th>
-                    <th colSpan={theoryCols} sx={{ border: '1px solid #e8edf2', backgroundColor: '#f8fafc', py: 1, textAlign: 'center' }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1a2332' }}>Theory teacher</Typography>
-                    </th>
-                    <th colSpan={1 + assistCols} sx={{ border: '1px solid #e8edf2', backgroundColor: '#f8fafc', py: 1, textAlign: 'center' }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1a2332' }}>Lab teachers</Typography>
-                    </th>
-                  </tr>
-                  <tr>
-                    {Array.from({ length: theoryCols }).map((_, i) => (
-                      <th key={`t-h-${i}`} sx={{ border: '1px solid #e8edf2', backgroundColor: '#fcfdfe', py: 0.5, px: 1 }}>
-                        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          {i + 1}
-                        </Typography>
-                      </th>
-                    ))}
-                    <th sx={{ border: '1px solid #e8edf2', backgroundColor: '#fcfdfe', py: 0.5, px: 1, textAlign: 'center' }}>
-                      <Typography variant="caption" sx={{ color: '#2d6a6f', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Lead
-                      </Typography>
-                    </th>
-                    {Array.from({ length: assistCols }).map((_, i) => (
-                      <th key={`a-h-${i}`} sx={{ border: '1px solid #e8edf2', backgroundColor: '#fcfdfe', py: 0.5, px: 1, textAlign: 'center' }}>
-                        <Typography variant="caption" sx={{ color: '#b45309', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Assist
-                        </Typography>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjects.map((subject) => {
-                    const g = groupByRole(subject)
-                    const hasLead = g.lead.length > 0
-                    const hasAssist = g.assist.length > 0
-                    const labIncomplete = subject.is_lab && (!hasLead || !hasAssist)
-                    const extraLeads = g.lead.slice(1)
-                    return (
-                      <tr key={subject.subject_id} sx={{ '&:hover td': { backgroundColor: '#fcfdfe' } }}>
-                        <td sx={{ border: '1px solid #f0f4f8', py: 0.9, px: 1.5, verticalAlign: 'middle' }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                            <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', color: '#1a2332' }}>{subject.name}</Typography>
-                            {subject.code && <Typography variant="caption" sx={{ color: '#8896a4' }}>({subject.code})</Typography>}
-                            {subject.is_lab ? (
-                              <Chip size="small" icon={<ScienceIcon />} label="Lab" sx={{ height: 18, fontSize: '0.62rem', backgroundColor: '#7c3aed14', color: '#7c3aed' }} />
-                            ) : (
-                              <Chip size="small" label="Theory" sx={{ height: 18, fontSize: '0.62rem', backgroundColor: '#2d6a6f10', color: '#2d6a6f' }} />
-                            )}
-                            {labIncomplete && (
-                              <Tooltip title={hasLead ? 'Lab has no assist teacher' : 'Lab has no lead teacher'}>
-                                <WarningAmberIcon sx={{ fontSize: 16, color: '#d97706' }} />
-                              </Tooltip>
-                            )}
-                          </Box>
-                        </td>
-                        {Array.from({ length: theoryCols }).map((_, i) => (
-                          <TeacherCell key={`t-${i}`} subject={subject} role="theory" assignment={g.theory[i]} saving={saving} onOpenPicker={openPicker} onRemove={handleUnassign} />
-                        ))}
-                        <td sx={{ border: '1px solid #f0f4f8', py: 0.75, px: 0.5, textAlign: 'center' }}>
-                          {g.lead[0] ? (
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 0.5,
-                                borderRadius: '8px',
-                                px: 0.75,
-                                py: 0.35,
-                                backgroundColor: '#2d6a6f0f',
-                              }}
-                            >
-                              <Typography sx={{ ...CELL_STYLES.lead, fontSize: '0.82rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={g.lead[0].teacher_name}>
-                                {g.lead[0].teacher_name}
-                              </Typography>
-                              {extraLeads.length > 0 && (
-                                <Tooltip title={`Also lead: ${extraLeads.map((l) => l.teacher_name).join(', ')}`}>
-                                  <Chip size="small" label={`+${extraLeads.length}`} sx={{ height: 16, fontSize: '0.6rem', minWidth: 20, py: 0, backgroundColor: '#2d6a6f', color: '#fff' }} />
-                                </Tooltip>
-                              )}
-                              <IconButton size="small" disabled={saving} onClick={() => handleUnassign(subject, g.lead[0])} sx={{ p: 0.2, color: '#94a3b8', '&:hover': { color: '#ef4444', backgroundColor: '#ef444414' } }}>
-                                <CloseIcon sx={{ fontSize: 13 }} />
-                              </IconButton>
-                            </Box>
-                          ) : subject.is_lab ? (
-                            <IconButton
-                              size="small"
-                              disabled={saving}
-                              onClick={(e) => openPicker(e, subject, 'lead')}
-                              sx={{ p: 0.35, color: '#d97706', '&:hover': { color: '#2d6a6f', backgroundColor: '#2d6a6f0d' } }}
-                            >
-                              <AddIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          ) : (
-                            <Typography variant="caption" sx={{ color: '#cbd5e1', fontSize: '0.65rem' }}>
-                              —
-                            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {subjects.map((subject) => {
+                const g = groupByRole(subject)
+                const hasLead = g.lead.length > 0
+                const hasAssist = g.assist.length > 0
+                const labIncomplete = subject.is_lab && (!hasLead || !hasAssist)
+                return (
+                  <Paper key={subject.subject_id} elevation={0} sx={{ border: '1px solid #e8edf2', borderRadius: '12px', bgcolor: '#fff', px: 2, py: 1.75 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: '#1a2332' }}>{subject.name}</Typography>
+                      {subject.code && (
+                        <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>({subject.code})</Typography>
+                      )}
+                      {subject.is_lab ? (
+                        <Chip size="small" icon={<ScienceIcon />} label="Lab" sx={{ height: 18, fontSize: '0.62rem', backgroundColor: '#7c3aed14', color: '#7c3aed' }} />
+                      ) : (
+                        <Chip size="small" label="Theory" sx={{ height: 18, fontSize: '0.62rem', backgroundColor: '#2d6a6f10', color: '#2d6a6f' }} />
+                      )}
+                      {labIncomplete && (
+                        <Tooltip title={hasLead ? 'Lab has no assist teacher' : 'Lab has no lead teacher'}>
+                          <WarningAmberIcon sx={{ fontSize: 16, color: '#d97706' }} />
+                        </Tooltip>
+                      )}
+                    </Box>
+
+                    <RoleRow label="Theory teachers">
+                      {g.theory.length === 0 && (
+                        <AddTeacherButton saving={saving} label="Add teacher" onClick={(e) => openPicker(e, subject, 'theory')} />
+                      )}
+                      {g.theory.map((a) => (
+                        <TeacherChip key={a.assignment_id} name={a.teacher_name} role="theory" saving={saving} onRemove={() => handleUnassign(subject, a)} />
+                      ))}
+                    </RoleRow>
+
+                    {subject.is_lab && (
+                      <>
+                        <RoleRow label="Lab lead">
+                          {g.lead.length === 0 && (
+                            <AddTeacherButton saving={saving} label="Add lead" onClick={(e) => openPicker(e, subject, 'lead')} />
                           )}
-                        </td>
-                        {Array.from({ length: assistCols }).map((_, i) => (
-                          <TeacherCell key={`a-${i}`} subject={subject} role="assist" assignment={g.assist[i]} disabled={!subject.is_lab} saving={saving} onOpenPicker={openPicker} onRemove={handleUnassign} />
-                        ))}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                          {g.lead.map((a) => (
+                            <TeacherChip key={a.assignment_id} name={a.teacher_name} role="lead" saving={saving} onRemove={() => handleUnassign(subject, a)} />
+                          ))}
+                        </RoleRow>
+                        <RoleRow label="Lab assist">
+                          {g.assist.length === 0 && (
+                            <AddTeacherButton saving={saving} label="Add assist" onClick={(e) => openPicker(e, subject, 'assist')} />
+                          )}
+                          {g.assist.map((a) => (
+                            <TeacherChip key={a.assignment_id} name={a.teacher_name} role="assist" saving={saving} onRemove={() => handleUnassign(subject, a)} />
+                          ))}
+                        </RoleRow>
+                      </>
+                    )}
+                  </Paper>
+                )
+              })}
             </Box>
           )}
         </DialogContent>
@@ -400,10 +336,10 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
               <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1a2332', flex: 1 }}>
                 Add {ROLE_LABEL[picker.role]}
               </Typography>
-              <Typography variant="caption" sx={{ color: '#8896a4' }}>
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
                 {picker.subject.name}
               </Typography>
-              <IconButton size="small" onClick={closePicker} sx={{ p: 0.25, color: '#8896a4' }}>
+              <IconButton size="small" onClick={closePicker} sx={{ p: 0.25, color: '#64748b' }}>
                 <CloseIcon sx={{ fontSize: 15 }} />
               </IconButton>
             </Box>
@@ -415,11 +351,11 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
               sx={{ mb: 1 }}
-              InputProps={{ startAdornment: <SearchIcon sx={{ fontSize: 16, color: '#8896a4', mr: 0.5 }} /> }}
+              InputProps={{ startAdornment: <SearchIcon sx={{ fontSize: 16, color: '#64748b', mr: 0.5 }} /> }}
             />
             <Box sx={{ overflowY: 'auto', flex: 1, pr: 0.5 }}>
               {suggested.length === 0 && rest.length === 0 ? (
-                <Typography variant="body2" sx={{ color: '#8896a4', py: 1, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: '#64748b', py: 1, textAlign: 'center' }}>
                   No matching teachers.
                 </Typography>
               ) : (
@@ -433,7 +369,7 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
                     <TeacherPickRow key={t.id} teacher={t} onPick={() => handleAssign(t)} disabled={saving} showBadge />
                   ))}
                   {rest.length > 0 && suggested.length > 0 && (
-                    <Typography variant="caption" sx={{ display: 'block', color: '#8896a4', fontWeight: 700, mt: 1, mb: 0.25, textTransform: 'uppercase', fontSize: '0.62rem', letterSpacing: '0.05em' }}>
+                    <Typography variant="caption" sx={{ display: 'block', color: '#64748b', fontWeight: 700, mt: 1, mb: 0.25, textTransform: 'uppercase', fontSize: '0.62rem', letterSpacing: '0.05em' }}>
                       All other teachers
                     </Typography>
                   )}
@@ -450,54 +386,81 @@ export default function ClassSubjectPlanner({ open, classRow, allClasses, onClos
   )
 }
 
-// Top-level (stable identity) so cells don't remount on every render —
-// the open picker's anchor element must survive re-renders.
-function TeacherCell({ subject, role, assignment, disabled, saving, onOpenPicker, onRemove }) {
-  if (disabled) {
-    return (
-      <td sx={{ border: '1px solid #f0f4f8', textAlign: 'center', backgroundColor: '#f8fafc', py: 1.25 }}>
-        <Typography variant="caption" sx={{ color: '#cbd5e1', fontSize: '0.65rem' }}>
-          —
-        </Typography>
-      </td>
-    )
-  }
-  if (assignment) {
-    return (
-      <td sx={{ border: '1px solid #f0f4f8', py: 0.75, px: 0.5, textAlign: 'center' }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 0.5,
-            borderRadius: '8px',
-            px: 0.75,
-            py: 0.35,
-            backgroundColor: role === 'lead' ? '#2d6a6f0f' : role === 'assist' ? '#b453090d' : '#f8fafc',
-          }}
-        >
-          <Typography sx={{ ...CELL_STYLES[role], fontSize: '0.82rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={assignment.teacher_name}>
-            {assignment.teacher_name}
-          </Typography>
-          <IconButton size="small" disabled={saving} onClick={() => onRemove(subject, assignment)} sx={{ p: 0.2, color: '#94a3b8', '&:hover': { color: '#ef4444', backgroundColor: '#ef444414' } }}>
-            <CloseIcon sx={{ fontSize: 13 }} />
-          </IconButton>
-        </Box>
-      </td>
-    )
-  }
+// Aligned role label + its pills/add-button on one wrapping row.
+function RoleRow({ label, children }) {
   return (
-    <td sx={{ border: '1px solid #f0f4f8', py: 0.5, px: 0.25, textAlign: 'center' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mt: 1.25 }}>
+      <Typography
+        sx={{
+          color: '#64748b',
+          fontWeight: 700,
+          fontSize: '0.62rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          width: 96,
+          flexShrink: 0,
+        }}
+      >
+        {label}
+      </Typography>
+      {children}
+    </Box>
+  )
+}
+
+// Dashed pill that opens the teacher picker.
+function AddTeacherButton({ saving, label, onClick }) {
+  return (
+    <Button
+      size="small"
+      disabled={saving}
+      onClick={onClick}
+      startIcon={<AddIcon sx={{ fontSize: 14 }} />}
+      sx={{
+        textTransform: 'none',
+        fontWeight: 600,
+        fontSize: '0.78rem',
+        color: '#64748b',
+        border: '1px dashed #cbd5e1',
+        borderRadius: '999px',
+        px: 1.25,
+        py: 0.25,
+        '&:hover': { color: '#2d6a6f', borderColor: '#2d6a6f', backgroundColor: '#2d6a6f0d', border: '1px dashed #2d6a6f' },
+      }}
+    >
+      {label}
+    </Button>
+  )
+}
+
+// Assigned teacher as a rounded pill; role tone carries the meaning.
+function TeacherChip({ name, role, saving, onRemove }) {
+  const tone = ROLE_TONES[role]
+  return (
+    <Box
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        borderRadius: '999px',
+        pl: 1.25,
+        pr: 0.25,
+        py: 0.125,
+        backgroundColor: tone.backgroundColor,
+      }}
+    >
+      <Typography sx={{ fontSize: '0.8rem', lineHeight: 1.5, color: tone.color, fontWeight: tone.fontWeight }} title={name}>
+        {name}
+      </Typography>
       <IconButton
         size="small"
         disabled={saving}
-        onClick={(e) => onOpenPicker(e, subject, role)}
-        sx={{ p: 0.35, color: '#94a3b8', '&:hover': { color: '#2d6a6f', backgroundColor: '#2d6a6f0d' } }}
+        onClick={onRemove}
+        title={`Remove ${name}`}
+        sx={{ p: 0.25, color: tone.color, opacity: 0.55, '&:hover': { opacity: 1, color: '#ef4444', backgroundColor: '#ef444414' } }}
       >
-        <AddIcon sx={{ fontSize: 16 }} />
+        <CloseIcon sx={{ fontSize: 13 }} />
       </IconButton>
-    </td>
+    </Box>
   )
 }
 
@@ -527,7 +490,7 @@ function TeacherPickRow({ teacher, onPick, disabled, showBadge }) {
           {teacher.name}
         </Typography>
         {teacher.designation && (
-          <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.68rem' }}>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
             {teacher.designation}
           </Typography>
         )}

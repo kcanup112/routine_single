@@ -12,7 +12,7 @@ import {
   InputAdornment,
   IconButton,
 } from '@mui/material';
-import { Visibility, VisibilityOff, Lock, Email } from '@mui/icons-material';
+import { Visibility, VisibilityOff, Lock, Email } from '../icons';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');

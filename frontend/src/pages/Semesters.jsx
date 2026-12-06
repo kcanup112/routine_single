@@ -19,7 +19,7 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, LibraryAdd as LibraryAddIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, LibraryAdd as LibraryAddIcon } from '../components/icons'
 import { semesterService, programmeService, subjectService, semesterSubjectService, departmentService } from '../services'
 
 export default function Semesters() {

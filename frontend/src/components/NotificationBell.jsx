@@ -20,7 +20,7 @@ import {
   NotificationsNone as NotificationsNoneIcon,
   Circle as CircleIcon,
   Close as CloseIcon,
-} from '@mui/icons-material'
+} from './icons'
 import {
   fetchInAppNotifications,
   isPushSupported,

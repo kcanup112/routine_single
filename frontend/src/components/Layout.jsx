@@ -24,41 +24,41 @@ import {
   Button,
 } from '@mui/material'
 import {
-  Bars3Icon as MenuIcon,
-  Squares2X2Icon as DashboardIcon,
-  BuildingOffice2Icon as DepartmentIcon,
-  AcademicCapIcon as ProgrammeIcon,
-  CalendarDaysIcon as SemesterIcon,
-  CalendarDaysIcon,
-  UserIcon as TeacherIcon,
-  BookOpenIcon as SubjectIcon,
-  RectangleGroupIcon as ClassIcon,
-  SunIcon as DayIcon,
-  ClockIcon as PeriodIcon,
-  ArrowPathRoundedSquareIcon as ShiftIcon,
-  ClipboardDocumentListIcon as ScheduleIcon,
-  ChevronUpIcon as ExpandLess,
-  ChevronDownIcon as ExpandMore,
-  Cog6ToothIcon as SettingsIcon,
-  AcademicCapIcon as AcademicIcon,
-  QueueListIcon as RoutineIcon,
-  TableCellsIcon as ClassRoutineIcon,
-  UserCircleIcon as TeacherRoutineIcon,
-  BeakerIcon,
-  EyeSlashIcon as HideIcon,
-  EyeIcon as ShowIcon,
-  BanknotesIcon as FinanceIcon,
-  UserCircleIcon as AccountCircle,
-  ArrowRightOnRectangleIcon as Logout,
-  LockClosedIcon as LockIcon,
-  UsersIcon as ManageAccounts,
-  ArrowLeftOnRectangleIcon as LoginIcon,
-  CalendarIcon,
-  ShieldCheckIcon as AdminIcon,
-  HomeModernIcon as RoomIcon,
-  ShareIcon as HierarchyIcon,
-  MegaphoneIcon as BroadcastIcon,
-} from '@heroicons/react/24/outline'
+  Menu as MenuIcon,
+  Grid as DashboardIcon,
+  Building as DepartmentIcon,
+  Cap as ProgrammeIcon,
+  Calendar as SemesterIcon,
+  Calendar as CalendarDaysIcon,
+  User as TeacherIcon,
+  BookOpen as SubjectIcon,
+  Rooms as ClassIcon,
+  Sun as DayIcon,
+  Clock as PeriodIcon,
+  Repeat as ShiftIcon,
+  Clipboard as ScheduleIcon,
+  ChevronUp as ExpandLess,
+  ChevronDown as ExpandMore,
+  Gear as SettingsIcon,
+  Cap as AcademicIcon,
+  List as RoutineIcon,
+  Table as ClassRoutineIcon,
+  UserCircle as TeacherRoutineIcon,
+  Flask as BeakerIcon,
+  EyeOff as HideIcon,
+  Eye as ShowIcon,
+  Money as FinanceIcon,
+  UserCircle as AccountCircle,
+  Logout,
+  Lock as LockIcon,
+  Users as ManageAccounts,
+  Login as LoginIcon,
+  Calendar as CalendarIcon,
+  Shield as AdminIcon,
+  Home as RoomIcon,
+  Share as HierarchyIcon,
+  Megaphone as BroadcastIcon,
+} from './icons'
 
 const drawerWidth = 240
 const collapsedWidth = 72
@@ -203,7 +203,7 @@ export default function Layout() {
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#2d6a6f', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                   <DashboardIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -225,7 +225,7 @@ export default function Layout() {
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#3b82f6', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                   <ClassRoutineIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -246,7 +246,7 @@ export default function Layout() {
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#3b82f6', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                   <TeacherRoutineIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -267,7 +267,7 @@ export default function Layout() {
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#3b82f6', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                   <BeakerIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -288,7 +288,7 @@ export default function Layout() {
                   },
                 }}
               >
-                <ListItemIcon sx={{ color: '#3b82f6', minWidth: 40 }}>
+                <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                   <CalendarIcon />
                 </ListItemIcon>
                 <ListItemText 
@@ -315,7 +315,7 @@ export default function Layout() {
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: '#64748b', minWidth: 40 }}>{section.icon}</ListItemIcon>
+                  <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>{section.icon}</ListItemIcon>
                   <ListItemText 
                     primary={section.title} 
                     primaryTypographyProps={{ fontWeight: 600, fontSize: '0.9375rem', color: '#000000', textTransform: 'uppercase', letterSpacing: '0.05em' }}
@@ -339,7 +339,7 @@ export default function Layout() {
                         }}
                         onClick={() => handleNavigation(item.path)}
                       >
-                        <ListItemIcon sx={{ color: '#94a3b8', minWidth: 36 }}>
+                        <ListItemIcon sx={{ color: '#5c7f84', minWidth: 36 }}>
                           {item.icon}
                         </ListItemIcon>
                         <ListItemText 
@@ -369,7 +369,7 @@ export default function Layout() {
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#64748b', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                       <ScheduleIcon />
                     </ListItemIcon>
                     <ListItemText 
@@ -390,7 +390,7 @@ export default function Layout() {
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                       <FinanceIcon />
                     </ListItemIcon>
                     <ListItemText 
@@ -413,7 +413,7 @@ export default function Layout() {
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                       <ManageAccounts />
                     </ListItemIcon>
                     <ListItemText 
@@ -434,7 +434,7 @@ export default function Layout() {
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#000000', minWidth: 40 }}>
+                    <ListItemIcon sx={{ color: '#5c7f84', minWidth: 40 }}>
                       <BroadcastIcon />
                     </ListItemIcon>
                     <ListItemText 

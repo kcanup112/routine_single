@@ -1,35 +1,36 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Typography, Box, IconButton, Chip, Tooltip, Avatar, Button, Select, MenuItem } from '@mui/material'
+import { Typography, Box, IconButton, Chip, Tooltip, Button, Select, MenuItem } from '@mui/material'
 import {
-  ChevronLeft,
-  ChevronRight,
-  Close,
   EventNote as EventNoteIcon,
   CalendarMonth as CalendarIcon,
   School,
   Person as PersonIcon,
   MenuBook,
   TableChart,
-} from '@mui/icons-material'
+  ChevronLeft,
+  ChevronRight,
+  Close,
+} from '../components/icons'
 import { calendarService, classService, dayService, periodService, teacherService, subjectService, classRoutineService, departmentService } from '../services'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns'
 import { adToBS, formatBSDate, englishToNepaliNumber } from '../utils/nepaliCalendar'
-import { useAuth } from '../contexts/AuthContext'
 
+// Type hues at accessible shades (700-level): hue identity is kept for borders,
+// dots and tints, but small text on white/tinted surfaces needs ≥4.5:1 contrast.
 const eventTypeOptions = [
-  { value: 'holiday', label: 'Holiday', color: '#e53935' },
-  { value: 'exam', label: 'Exam', color: '#f59e0b' },
-  { value: 'event', label: 'Event', color: '#1976d2' },
-  { value: 'deadline', label: 'Deadline', color: '#9333ea' },
-  { value: 'meeting', label: 'Meeting', color: '#10b981' },
-  { value: 'welcome_farewell', label: 'Welcome & Farewell', color: '#ec4899' },
-  { value: 'orientation', label: 'Orientation', color: '#06b6d4' },
-  { value: 'sports', label: 'Sports Week', color: '#84cc16' },
-  { value: 'tour', label: 'Educational Tour', color: '#8b5cf6' },
-  { value: 'class_test', label: 'Class Test', color: '#f97316' },
-  { value: 'conference', label: 'Conference', color: '#0891b2' },
-  { value: 'exhibition', label: 'Exhibition', color: '#a855f7' },
+  { value: 'holiday', label: 'Holiday', color: '#b91c1c' },
+  { value: 'exam', label: 'Exam', color: '#b45309' },
+  { value: 'event', label: 'Event', color: '#1d4ed8' },
+  { value: 'deadline', label: 'Deadline', color: '#7e22ce' },
+  { value: 'meeting', label: 'Meeting', color: '#047857' },
+  { value: 'welcome_farewell', label: 'Welcome & Farewell', color: '#be185d' },
+  { value: 'orientation', label: 'Orientation', color: '#0e7490' },
+  { value: 'sports', label: 'Sports Week', color: '#4d7c0f' },
+  { value: 'tour', label: 'Educational Tour', color: '#6d28d9' },
+  { value: 'class_test', label: 'Class Test', color: '#c2410c' },
+  { value: 'conference', label: 'Conference', color: '#155e75' },
+  { value: 'exhibition', label: 'Exhibition', color: '#a21caf' },
 ]
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -120,7 +121,7 @@ function GlancePeriodCell({ cell, kind, teacherById, dayState, dayStart, dayEnd 
         <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, backgroundColor: '#2d6a6f' }} />
       )}
       {!cell ? (
-        <Typography variant="caption" sx={{ color: '#b0bec5', fontSize: '0.65rem' }}>
+        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
           {idleText}
         </Typography>
       ) : entry && !isCont ? (
@@ -130,29 +131,29 @@ function GlancePeriodCell({ cell, kind, teacherById, dayState, dayStart, dayEnd 
               {isBreak ? (entry.group === 'LC' ? 'Library Consultation' : 'Break') : (entry.subject?.name || '—')}
             </Typography>
             {isLab && (
-              <Chip label="LAB" size="small" sx={{ height: 14, fontSize: '0.48rem', fontWeight: 800, backgroundColor: '#8b5cf620', color: '#7c3aed', '& .MuiChip-label': { px: 0.5 } }} />
+              <Chip label="LAB" size="small" sx={{ height: 16, fontSize: '0.55rem', fontWeight: 800, backgroundColor: '#8b5cf620', color: '#7c3aed', '& .MuiChip-label': { px: 0.5 } }} />
             )}
           </Box>
           {entry.lead_teacher_id && !isBreak && (
-            <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.6rem' }}>
+            <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
               {teacherById[entry.lead_teacher_id]?.name}
             </Typography>
           )}
-          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.66rem', fontVariantNumeric: 'tabular-nums' }}>
             {time}
           </Typography>
         </>
       ) : isCont ? (
         <>
-          <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.65rem', fontStyle: 'italic' }}>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem', fontStyle: 'italic' }}>
             cont. {entry.subject?.name}
           </Typography>
-          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.66rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
         </>
       ) : (
         <>
-          <Typography variant="caption" sx={{ color: '#b0bec5', fontSize: '0.65rem' }}>Free period</Typography>
-          <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.58rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>Free period</Typography>
+          <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.66rem', fontVariantNumeric: 'tabular-nums' }}>{time}</Typography>
         </>
       )}
     </Box>
@@ -189,7 +190,7 @@ function StatCard({ icon, label, value, color }) {
         <Typography variant="h6" sx={{ fontWeight: 800, color: '#1a2332', fontSize: '1.15rem', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
           {display}
         </Typography>
-        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.62rem', fontWeight: 600 }}>
+        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem', fontWeight: 600 }}>
           {label}
         </Typography>
       </Box>
@@ -199,8 +200,6 @@ function StatCard({ icon, label, value, color }) {
 
 export default function Dashboard() {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const [loading, setLoading] = useState(false)
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [events, setEvents] = useState([])
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -225,6 +224,7 @@ export default function Dashboard() {
   const [allEntries, setAllEntries] = useState([])
   const [deptFilter, setDeptFilter] = useState(null)
   const [glanceError, setGlanceError] = useState(false)
+  const [glanceLoaded, setGlanceLoaded] = useState(false)
   const [now, setNow] = useState(new Date())
   const [stats, setStats] = useState({ classes: 0, teachers: 0, subjects: 0, routines: 0 })
 
@@ -244,6 +244,7 @@ export default function Dashboard() {
       if (cancelled) return
       if (cRes.status === 'rejected') console.error('Failed to load dashboard classes', cRes.reason)
       setGlanceError(cRes.status === 'rejected')
+      setGlanceLoaded(true)
       const classes = ok(cRes)
       setGlanceClasses(classes)
       setGlanceDays(ok(dRes))
@@ -355,7 +356,7 @@ export default function Dashboard() {
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', mb: 0.5 }}>
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
             <Box key={i} sx={{ textAlign: 'center', py: 0.75 }}>
-              <Typography variant="caption" sx={{ color: '#8896a4', fontWeight: 700, fontSize: '0.68rem' }}>
+              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 700, fontSize: '0.68rem' }}>
                 {d}
               </Typography>
             </Box>
@@ -408,7 +409,7 @@ export default function Dashboard() {
                   sx={{
                     fontWeight: isToday || isSelected ? 700 : 500,
                     fontSize: '0.8rem',
-                    color: isToday ? '#ffffff' : isSat ? '#e53935' : isFri ? '#f59e0b' : '#1a2332',
+                    color: isToday ? '#ffffff' : isSat ? '#dc2626' : isFri ? '#b45309' : '#1a2332',
                     lineHeight: 1.2,
                   }}
                 >
@@ -418,8 +419,8 @@ export default function Dashboard() {
                   <Typography
                     variant="caption"
                     sx={{
-                      fontSize: '0.55rem',
-                      color: isToday ? 'rgba(255,255,255,0.75)' : '#a0aec0',
+                      fontSize: '0.62rem',
+                      color: isToday ? 'rgba(255,255,255,0.85)' : '#64748b',
                       lineHeight: 1,
                     }}
                   >
@@ -466,7 +467,6 @@ export default function Dashboard() {
 
   const todayBS = adToBS(new Date())
   const todayLabel = format(new Date(), 'EEEE')
-  const todayMonthYear = format(new Date(), 'MMM, dd')
   const selectedEvents = getSelectedDateEvents()
   const upcomingEvents = getUpcomingEvents()
 
@@ -477,66 +477,40 @@ export default function Dashboard() {
       <Box sx={{ flex: 1, p: { xs: 2, md: 3 }, overflowY: 'auto' }}>
 
         {/* ── Top header ── */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, justifyContent: 'flex-start' }}>
-            <Box
-              component="img"
-              src="/logo.png"
-              alt="KEC"
-              sx={{ width: 44, height: 44, objectFit: 'contain', borderRadius: '50%', border: '2px solid #e8edf2' }}
-              onError={(e) => { e.target.style.display = 'none' }}
-            />
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1a2332', lineHeight: 1.2, fontSize: '1.05rem' }}>
-                KEC Routine
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.7rem' }}>
-                Kantipur Engineering College
-              </Typography>
-            </Box>
-          </Box>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1a2332', mb: 0.25 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 3 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1a2332', lineHeight: 1.2 }}>
               Main Dashboard
             </Typography>
-            <Typography variant="body2" sx={{ color: '#8896a4' }}>
-              Class Schedule &amp; Academic Management
+            <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums' }}>
+              {todayLabel}, {format(new Date(), 'MMM d, yyyy')}
+              {todayBS ? ` · ${formatBSDate(new Date(), 'medium')}` : ''}
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'flex-end' }}>
-            <Tooltip title={rightPanelOpen ? 'Hide calendar panel' : 'Show calendar panel'} placement="bottom">
-              <Button
-                size="small"
-                onClick={() => setRightPanelOpen(o => !o)}
-                startIcon={rightPanelOpen ? <ChevronRight fontSize="small" /> : <ChevronLeft fontSize="small" />}
-                sx={{
-                  height: 34,
-                  px: 1.5,
-                  gap: 0.75,
-                  borderRadius: '10px',
-                  fontWeight: 700,
-                  textTransform: 'none',
-                  fontSize: '0.72rem',
-                  color: rightPanelOpen ? '#ffffff' : '#2d6a6f',
-                  backgroundColor: rightPanelOpen ? '#2d6a6f' : 'transparent',
-                  border: `1px solid ${rightPanelOpen ? '#2d6a6f' : '#2d6a6f80'}`,
-                  '&:hover': { backgroundColor: rightPanelOpen ? '#235558' : '#e8f5f6', color: rightPanelOpen ? '#ffffff' : '#2d6a6f', borderColor: '#2d6a6f' },
-                }}
-              >
-                Calendar
-              </Button>
-            </Tooltip>
-            {user && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
-                  {user.full_name || user.username}
-                </Typography>
-                <Avatar sx={{ width: 34, height: 34, bgcolor: '#2d6a6f', fontSize: '0.85rem' }}>
-                  {(user.full_name || user.username || 'U')[0].toUpperCase()}
-                </Avatar>
-              </Box>
-            )}
-          </Box>
+          {/* The calendar panel is hidden on xs, so the toggle only exists where it works */}
+          <Tooltip title={rightPanelOpen ? 'Hide calendar panel' : 'Show calendar panel'} placement="bottom">
+            <Button
+              size="small"
+              onClick={() => setRightPanelOpen(o => !o)}
+              startIcon={rightPanelOpen ? <ChevronRight fontSize="small" /> : <ChevronLeft fontSize="small" />}
+              sx={{
+                height: 34,
+                px: 1.5,
+                gap: 0.75,
+                borderRadius: '10px',
+                fontWeight: 700,
+                textTransform: 'none',
+                fontSize: '0.72rem',
+                color: rightPanelOpen ? '#ffffff' : '#2d6a6f',
+                backgroundColor: rightPanelOpen ? '#2d6a6f' : 'transparent',
+                border: `1px solid ${rightPanelOpen ? '#2d6a6f' : '#2d6a6f80'}`,
+                display: { xs: 'none', md: 'inline-flex' },
+                '&:hover': { backgroundColor: rightPanelOpen ? '#235558' : '#e8f5f6', color: rightPanelOpen ? '#ffffff' : '#2d6a6f', borderColor: '#2d6a6f' },
+              }}
+            >
+              Calendar
+            </Button>
+          </Tooltip>
         </Box>
 
         {/* ── Today at a Glance (all classes: Now / Up Next) ── */}
@@ -551,12 +525,12 @@ export default function Dashboard() {
               </Typography>
               <Select
                 size="small"
-                value={deptFilter ?? ''}
-                onChange={(e) => setDeptFilter(e.target.value === '' ? null : Number(e.target.value))}
+                value={deptFilter ?? 'all'}
+                onChange={(e) => setDeptFilter(e.target.value === 'all' ? null : Number(e.target.value))}
                 disabled={glanceDepartments.length === 0}
                 sx={{ minWidth: 180, '& .MuiSelect-select': { fontSize: '0.78rem', py: 0.4 } }}
               >
-                <MenuItem value="" sx={{ fontSize: '0.78rem' }}>
+                <MenuItem value="all" sx={{ fontSize: '0.78rem' }}>
                   All Departments
                 </MenuItem>
                 {glanceDepartments.map(d => (
@@ -568,41 +542,53 @@ export default function Dashboard() {
             </Box>
           </Box>
 
-          {glanceClasses.length === 0 ? (
+          {glanceError ? (
             <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
-              <Typography variant="caption" sx={{ color: '#b0bec5' }}>
-                {glanceError ? 'Failed to load schedule — please check your connection' : 'Loading today’s schedule…'}
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
+                Failed to load schedule — please check your connection
+              </Typography>
+            </Box>
+          ) : !glanceLoaded ? (
+            <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
+                Loading today’s schedule…
+              </Typography>
+            </Box>
+          ) : glanceClasses.length === 0 ? (
+            <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
+                No active classes found
               </Typography>
             </Box>
           ) : !todayDay ? (
             <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
-              <Typography variant="caption" sx={{ color: '#b0bec5' }}>
+              <Typography variant="caption" sx={{ color: '#64748b' }}>
                 No working day scheduled for {todayName} — enjoy the day off 🎉
               </Typography>
             </Box>
           ) : (
             <Box>
               {/* Column headers */}
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1.1fr) 1fr 1fr', gap: 1, mb: 0.75, px: 0.25 }}>
-                <Typography variant="caption" sx={{ fontWeight: 800, color: '#8896a4', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem' }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'minmax(150px, 1.1fr) 1fr 1fr' }, gap: 1, mb: 0.75, px: 0.25 }}>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.68rem', display: { xs: 'none', md: 'block' } }}>
                   Class
                 </Typography>
-                <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#2d6a6f', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.68rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10b981' }} />
                   Now
                 </Typography>
-                <Typography variant="caption" sx={{ fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.6rem' }}>
+                <Typography variant="caption" sx={{ fontWeight: 800, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.68rem' }}>
                   Up Next
                 </Typography>
               </Box>
 
               {classRows.map(({ cls, current, next, dayState, dayStart, dayEnd }) => (
-                <Box key={cls.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1.1fr) 1fr 1fr', gap: 1, mb: 0.75 }}>
-                  <Box sx={{ p: 1.25, borderRadius: '12px', border: '1px solid #e8edf2', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', gap: 0.25, justifyContent: 'center' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#1a2332', fontSize: '0.78rem', lineHeight: 1.2 }}>
+                <Box key={cls.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'minmax(150px, 1.1fr) 1fr 1fr' }, gap: 1, mb: 0.75 }}>
+                  <Box sx={{ p: 1.25, borderRadius: '12px', border: '1px solid #e8edf2', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', gap: 0.25, justifyContent: 'center', gridColumn: { xs: '1 / -1', md: 'auto' } }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#1a2332', fontSize: '0.8rem', lineHeight: 1.2 }}>
                       {cls.name}{cls.section ? ` · ${cls.section}` : ''}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.6rem' }}>
+                    <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
                       {cls.department_id ? (departmentById[cls.department_id]?.name || '—') : 'No department'}
                     </Typography>
                   </Box>
@@ -613,7 +599,7 @@ export default function Dashboard() {
 
               {classRows.length === 0 && (
                 <Box sx={{ py: 3, textAlign: 'center', border: '1px dashed #d8e0e8', borderRadius: '12px' }}>
-                  <Typography variant="caption" sx={{ color: '#b0bec5' }}>No classes in this department</Typography>
+                  <Typography variant="caption" sx={{ color: '#64748b' }}>No classes in this department</Typography>
                 </Box>
               )}
             </Box>
@@ -651,7 +637,7 @@ export default function Dashboard() {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="h5" sx={{ fontWeight: 700, color: '#1a2332' }}>
               {format(new Date(), 'MMM, dd')}
-              <Typography component="span" variant="body2" sx={{ color: '#8896a4', fontWeight: 500, ml: 1 }}>
+              <Typography component="span" variant="body2" sx={{ color: '#64748b', fontWeight: 500, ml: 1 }}>
                 {todayLabel}
               </Typography>
             </Typography>
@@ -670,7 +656,7 @@ export default function Dashboard() {
             </Box>
           </Box>
           {todayBS && (
-            <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.7rem' }}>
+            <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.7rem' }}>
               {formatBSDate(new Date(), 'long')}
             </Typography>
           )}
@@ -682,7 +668,7 @@ export default function Dashboard() {
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#2d6a6f', letterSpacing: '0.3px' }}>
               {format(currentMonth, 'MMMM yyyy')}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#a0aec0', fontSize: '0.68rem' }}>
+            <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
               {formatBSDate(currentMonth, 'medium')}
             </Typography>
           </Box>
@@ -696,7 +682,7 @@ export default function Dashboard() {
           <Box sx={{ borderTop: '1px solid #f0f4f8', pt: 2, mt: 1 }}>
             {/* selected-date events */}
             {selectedDate && (
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#8896a4', textTransform: 'uppercase', letterSpacing: '0.6px', fontSize: '0.68rem', display: 'block', mb: 1.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.6px', fontSize: '0.68rem', display: 'block', mb: 1.5 }}>
                 {isSameDay(selectedDate, new Date())
                   ? 'Today\'s Events'
                   : format(selectedDate, 'MMM d') + ' Events'}
@@ -716,7 +702,7 @@ export default function Dashboard() {
                       p: 1.5,
                       borderRadius: '12px',
                       background: `${evColor}0d`,
-                      borderLeft: `4px solid ${evColor}`,
+                      border: `1px solid ${evColor}40`,
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
                       '&:hover': { background: `${evColor}18` },
@@ -733,11 +719,11 @@ export default function Dashboard() {
                         sx={{ height: 18, fontSize: '0.62rem', backgroundColor: `${evColor}20`, color: evColor, fontWeight: 700, '& .MuiChip-label': { px: 1 } }}
                       />
                       {evIsMultiDay ? (
-                        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.68rem' }}>
+                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
                           {format(evStartD, 'MMM d')} → {format(evEndD, 'MMM d')}
                         </Typography>
                       ) : !ev.is_all_day && ev.start_time ? (
-                        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.68rem' }}>
+                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
                           {ev.start_time.substring(0, 5)}{ev.end_time && ` — ${ev.end_time.substring(0, 5)}`}
                         </Typography>
                       ) : null}
@@ -749,7 +735,7 @@ export default function Dashboard() {
               selectedDate && (
                 <Box sx={{ py: 2, textAlign: 'center' }}>
                   <EventNoteIcon sx={{ fontSize: 28, color: '#d1d9e0', mb: 0.5 }} />
-                  <Typography variant="caption" sx={{ color: '#b0bec5', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
                     No events on {format(selectedDate, 'MMM d')}
                   </Typography>
                 </Box>
@@ -759,7 +745,7 @@ export default function Dashboard() {
             {/* Upcoming section */}
             {upcomingEvents.length > 0 && (
               <>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#8896a4', textTransform: 'uppercase', letterSpacing: '0.6px', fontSize: '0.68rem', display: 'block', mt: 2, mb: 1.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.6px', fontSize: '0.68rem', display: 'block', mt: 2, mb: 1.5 }}>
                   Upcoming Events
                 </Typography>
                 {upcomingEvents.filter(ev => !selectedEvents.find(se => se.id === ev.id)).slice(0, 5).map((ev, i) => {
@@ -775,7 +761,7 @@ export default function Dashboard() {
                         p: 1.5,
                         borderRadius: '12px',
                         background: '#f8fafc',
-                        borderLeft: `4px solid ${upColor}`,
+                        border: `1px solid ${upColor}40`,
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                         '&:hover': { background: '#f0f4f8' },
@@ -786,7 +772,7 @@ export default function Dashboard() {
                         {ev.title}
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                        <Typography variant="caption" sx={{ color: '#8896a4', fontSize: '0.68rem' }}>
+                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem' }}>
                           {upStartD && format(upStartD, 'MMM d, yyyy')}{upIsMultiDay && upEndD ? ` → ${format(upEndD, 'MMM d')}` : ''}
                         </Typography>
                         <Chip
@@ -804,7 +790,7 @@ export default function Dashboard() {
             {upcomingEvents.length === 0 && !selectedEvents.length && (
               <Box sx={{ py: 3, textAlign: 'center' }}>
                 <CalendarIcon sx={{ fontSize: 32, color: '#d1d9e0', mb: 1 }} />
-                <Typography variant="caption" sx={{ color: '#b0bec5', display: 'block' }}>
+                <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
                   No upcoming events this month
                 </Typography>
               </Box>

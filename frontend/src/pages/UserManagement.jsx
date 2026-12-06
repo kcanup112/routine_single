@@ -30,7 +30,7 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon,
   VpnKey as ResetPasswordIcon,
-} from '@mui/icons-material';
+} from '../components/icons';
 import { userService } from '../services/authService';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';

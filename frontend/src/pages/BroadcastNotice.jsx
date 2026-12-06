@@ -16,7 +16,7 @@ import {
   Card,
   CardContent,
 } from '@mui/material'
-import { Campaign as BroadcastIcon, Send as SendIcon } from '@mui/icons-material'
+import { Campaign as BroadcastIcon, Send as SendIcon } from '../components/icons'
 import api from '../services/api'
 
 export default function BroadcastNotice() {

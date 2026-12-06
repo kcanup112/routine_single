@@ -12,7 +12,7 @@ import {
   Schedule as ScheduleIcon,
   School as SchoolIcon,
   Login as LoginIcon,
-} from '@mui/icons-material';
+} from '../components/icons';
 
 const features = [
   { icon: <ScheduleIcon fontSize="large" />, title: 'Automated Scheduling', desc: 'Generate conflict-free routines using constraint-based optimization.' },

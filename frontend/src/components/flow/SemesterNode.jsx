@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import { Box, Typography } from '@mui/material'
-import SchoolIcon from '@mui/icons-material/School'
+import { SchoolIcon } from '../icons'
 
 export default memo(function SemesterNode({ data }) {
   return (

@@ -15,7 +15,7 @@ import {
   IconButton,
 } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Groups as GroupsIcon, AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Groups as GroupsIcon, AutoAwesome as AutoAwesomeIcon } from '../components/icons'
 import { classService, semesterService, departmentService, roomService, classSubjectService, classRoutineService, api } from '../services'
 import ClassSubjectPlanner from '../components/ClassSubjectPlanner'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'

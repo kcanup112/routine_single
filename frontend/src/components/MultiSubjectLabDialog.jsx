@@ -15,7 +15,7 @@ import {
   FormControlLabel,
   Checkbox,
 } from '@mui/material'
-import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material'
+import { Add as AddIcon, Delete as DeleteIcon } from './icons'
 
 export default function MultiSubjectLabDialog({ 
   open, 

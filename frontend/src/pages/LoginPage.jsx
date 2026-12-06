@@ -9,7 +9,7 @@ import {
   IconButton,
   InputAdornment,
 } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { Visibility, VisibilityOff } from '../components/icons';
 
 /* Reusable pill-shaped input */
 function PillInput({ label, type = 'text', value, onChange, autoFocus, autoComplete, endAdornment }) {

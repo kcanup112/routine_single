@@ -16,7 +16,7 @@ import {
   Alert,
   Tooltip,
 } from '@mui/material'
-import { Refresh as RefreshIcon, Download as DownloadIcon } from '@mui/icons-material'
+import { Refresh as RefreshIcon, Download as DownloadIcon } from '../components/icons'
 import { roomService, dayService, periodService, classRoutineService } from '../services'
 
 // ── Section rules ────────────────────────────────────────────────────────────

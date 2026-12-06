@@ -35,7 +35,7 @@ import {
   Event as EventIcon,
   Today as TodayIcon,
   CalendarMonth as CalendarMonthIcon,
-} from '@mui/icons-material'
+} from '../components/icons'
 import { DatePicker, TimePicker } from '@mui/x-date-pickers'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'

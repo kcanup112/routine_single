@@ -19,7 +19,7 @@ import {
   ToggleButton,
   ToggleButtonGroup
 } from '@mui/material'
-import { Save as SaveIcon } from '@mui/icons-material'
+import { Save as SaveIcon } from '../components/icons'
 import api from '../services/api'
 
 // TabPanel component
